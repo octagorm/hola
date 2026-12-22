@@ -55,3 +55,57 @@ export function ring(
 // A typed answer for a clue: the letters only, accents left off
 export const isRight = (typed: string, clue: Clue) =>
   letters(typed) === clue.answer
+
+// --- Marisol, who presents it ---
+
+// What she says as a round goes, each with its Norwegian, shown small
+// under it in her speech bubble. She speaks to whoever plays, man or woman.
+export const LINES = {
+  hello: [{ es: '¡Empezamos el rosco!', no: 'Da begynner vi!' }],
+  right: [
+    { es: '¡Correcto!', no: 'Riktig!' },
+    { es: '¡Eso es!', no: 'Nettopp!' },
+    { es: '¡Exacto!', no: 'Akkurat!' },
+    { es: '¡Perfecto!', no: 'Perfekt!' },
+  ],
+  // Three in a row, and five, and every fifth after
+  streak: [
+    { es: '¡Qué buena racha!', no: 'For en god rekke!' },
+    { es: '¡Imparable!', no: 'Ikke til å stoppe!' },
+  ],
+  wrong: [
+    { es: 'No, lo siento.', no: 'Nei, dessverre.' },
+    { es: '¡Ay, casi!', no: 'Å, nesten!' },
+    { es: 'No era esa.', no: 'Det var ikke det.' },
+  ],
+  pass: [
+    { es: 'Pasapalabra.', no: 'Vi går videre.' },
+    { es: 'Vale, seguimos.', no: 'Greit, vi fortsetter.' },
+  ],
+  lap: [{ es: '¡Otra vuelta!', no: 'En runde til!' }],
+  hurry: [{ es: '¡Rápido, queda poco!', no: 'Fort, det er lite tid igjen!' }],
+  time: [{ es: '¡Tiempo! Se acabó.', no: 'Tiden er ute!' }],
+  full: [
+    { es: '¡Rosco completo! ¡Enhorabuena!', no: 'Hele ringen! Gratulerer!' },
+  ],
+  end: [{ es: '¡Un aplauso! Hasta la próxima.', no: 'Applaus! På gjensyn.' }],
+} as const
+export type LineKind = keyof typeof LINES
+
+// The letters' names, as they are said
+const NAMES = [
+  ...['a', 'be', 'ce', 'de', 'e', 'efe', 'ge', 'hache', 'i', 'jota', 'ele'],
+  ...['eme', 'ene', 'eñe', 'o', 'pe', 'cu', 'erre', 'ese', 'te', 'u', 'uve'],
+  ...['equis', 'i griega', 'zeta'],
+]
+export const nameOf = (letter: string) => NAMES[ALPHABET.indexOf(letter)]
+
+// How she asks for a letter, as on the television
+export const asks = (letter: string, starts: boolean) =>
+  `${starts ? 'Con la' : 'Contiene la'} ${nameOf(letter)}.`
+
+// Everything she says, for her recordings (lib/spoken.ts)
+export const SAID: Array<string> = [
+  ...Object.values(LINES).flatMap((ls) => ls.map((l) => l.es)),
+  ...ALPHABET.flatMap((l) => [asks(l, true), asks(l, false)]),
+]

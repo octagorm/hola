@@ -34,6 +34,8 @@ import { PALABRAS_PICTURES } from '../src/app/data/palabras-prompts.ts'
 import { NUMEROS_PICTURES } from '../src/app/data/numeros-prompts.ts'
 import { HOME_PICTURES } from '../src/app/data/home-prompts.ts'
 import { ICON_PICTURES } from '../src/app/data/icon-prompts.ts'
+import { FONDO_PICTURES } from '../src/app/data/fondos-prompts.ts'
+import { ORDEN_PICTURES } from '../src/app/data/orden-prompts.ts'
 import { CAMINO_PICTURES } from '../src/app/data/camino-prompts.ts'
 
 const FULL = '.cache/pictures'
@@ -239,6 +241,11 @@ Object.assign(PICTURES, ICON_PICTURES)
 // The credential's stamps, a cut-out for each town (data/camino-prompts.ts),
 // set in the middle of their square rather than standing on its foot
 Object.assign(PICTURES, CAMINO_PICTURES)
+// The backgrounds of La palabra, El rosco, Letras, El reloj blando and ¿El
+// o la?, with El rosco's presenter (data/fondos-prompts.ts), and Orden's
+// vignettes (data/orden-prompts.ts)
+Object.assign(PICTURES, FONDO_PICTURES)
+Object.assign(PICTURES, ORDEN_PICTURES)
 
 const full = (name) => `${FULL}/${name}.png`
 // A picture may take more than one reference, such as another painting

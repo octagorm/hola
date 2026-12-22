@@ -2,7 +2,7 @@ import { WORDS } from '../data/words.ts'
 import { EPIGRAPH } from '../data/quijote.ts'
 import { ALL_CHAPTERS } from '../data/stories.ts'
 import { SENTENCES as ORDEN } from '../data/orden.ts'
-import { LINE_VOICE, SAMPLE, WORD_VOICE } from '../data/voices.ts'
+import { LINE_VOICE, ROSCO_VOICE, SAMPLE, WORD_VOICE } from '../data/voices.ts'
 import { GAPS } from '../data/porpara.ts'
 import { SENTENCES, TIMES } from '../data/tiempos.ts'
 import { AUDIOBOOKS, spokenText, voiceOf } from '../data/lydbok.ts'
@@ -18,6 +18,7 @@ import { plain, tokens } from './text.ts'
 import { tapasLines } from './tapas.ts'
 import { rastroLines } from './rastro.ts'
 import { SAID as SONIDOS } from './sonidos.ts'
+import { SAID as ROSCO } from './rosco.ts'
 
 // Everything Hola says aloud, with the voice that says it: in the teacher's
 // voice each word, each form of one in the stories and the library's texts
@@ -87,6 +88,8 @@ export function speechItems(): Array<SpeechItem> {
   for (const x of TAXI) add(x.voice, x.text, 'line')
   for (const x of TAXI)
     for (const t of tokens(x.line)) if (t.id) add(WORD_VOICE, t.es, 'word')
+  // Marisol's lines in El rosco, and each letter as she asks for it
+  for (const s of ROSCO) add(ROSCO_VOICE, s, 'line')
   // The audiobooks: the hosts' talk in their voices, each chapter's title
   // in the narrator's, the story's lines in their speakers', and each form
   // in them

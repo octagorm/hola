@@ -25,6 +25,8 @@ export const NUMBER_VOICES = ['Lola', 'Andrés']
 export const LOTTERY_VOICE = 'Ildefonso'
 // Taxi: the passenger in the back
 export const TAXI_VOICE = 'Pasajero'
+// El rosco: its presenter
+export const ROSCO_VOICE = 'Marisol'
 
 // Voices designed from a description, each made once (their ids are kept
 // in scripts/voices.json; delete one to design it again)
@@ -154,6 +156,11 @@ export const VOICES: Record<string, Voice> = {
     base: 'Ingrid',
     style: 'a podcast host learning Spanish, warm and curious, at a calm pace',
     lang: 'Norwegian bokmål and Castilian Spanish, each word in its own language as written',
+  },
+  Marisol: {
+    base: 'Autonoe',
+    style:
+      'presenting a television quiz, bright, warm and quick-witted, each word clear',
   },
   Pasajero: {
     base: 'Narrador',
