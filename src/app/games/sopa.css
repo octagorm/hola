@@ -765,6 +765,32 @@
     padding: 12px 12px 10px;
   }
 
+  .sl-card {
+    padding-inline: 18px;
+  }
+
+  .sl-card h2 {
+    font-size: 24px;
+  }
+
+  .sl-list button {
+    gap: 8px;
+  }
+
+  .sl-list .sw {
+    width: 26px;
+    height: 26px;
+  }
+
+  .sl-list .txt b {
+    font-size: 17px;
+  }
+
+  /* how it is done, until it has been */
+  .sl-list.begun .how {
+    display: none;
+  }
+
   .sl-list h2 {
     margin-bottom: 4px;
   }
@@ -840,12 +866,16 @@
   }
 
   .sl-board {
-    width: min(100%, 100dvh - 390px);
+    width: min(100%, 100dvh - 400px);
   }
 
   .sl-list,
   .sl-card {
     padding: 8px 10px;
+  }
+
+  .sl-card {
+    padding: 10px 16px;
   }
 
   .sl-list h2 {

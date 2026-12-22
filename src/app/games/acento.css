@@ -1101,6 +1101,22 @@
   background: none;
 }
 
+.ac.painted .ac-dots {
+  margin-top: 12px;
+}
+
+.ac.painted .ac-dots li {
+  background-color: rgb(20 28 64 / 0.55);
+}
+
+.ac.painted .ac-dots li.ok {
+  background: var(--red);
+}
+
+.ac.painted .ac-dots li.no {
+  background: var(--cream);
+}
+
 .ac.painted .ac-col {
   padding-bottom: 20px;
 }

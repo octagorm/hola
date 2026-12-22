@@ -120,6 +120,7 @@ export interface StampPrompt {
   ref: string | Array<string>
   cutout: true
   gravity: 'center'
+  level?: string
   prompt: string
 }
 

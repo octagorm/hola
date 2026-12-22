@@ -55,7 +55,7 @@ export const PAISAJES = [
   'cadena/llano',
   'cadena/costa',
 ] as const
-export const PAISAJE = { w: 2000, h: 900, rail: 0.88 } as const
+export const PAISAJE = { w: 2000, h: 900, rail: 0.887 } as const
 export const LOCOMOTORA = 'cadena/locomotora'
 export const VAGON = 'cadena/vagon'
 export const TREN = { w: 720, h: 400 } as const

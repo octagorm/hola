@@ -459,7 +459,10 @@ function Board({
               onAgain={onAgain}
             />
           )}
-          <section className="sl-list" aria-label="Ordene">
+          <section
+            className={`sl-list ${found.length ? 'begun' : ''}`}
+            aria-label="Ordene"
+          >
             {!done && <h2>Finn ordene på spansk</h2>}
             <ul>
               {g.hidden.map((h, i) => {
@@ -526,7 +529,7 @@ function Board({
             </ul>
             {!done && (
               <div className="sl-help">
-                <p>
+                <p className="how">
                   Dra over ordet, eller trykk på første og siste bokstav. Ordene
                   står bortover, nedover eller på skrå.
                 </p>

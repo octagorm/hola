@@ -42,6 +42,8 @@ export interface FondoPrompt {
   ref: string | Array<string>
   prompt: string
   cutout?: boolean
+  level?: string
+  gravity?: string
   parts?: ReadonlyArray<string>
 }
 
@@ -146,7 +148,7 @@ const dancer = `A character sheet for a game: four full-length pictures of the s
 
 // --- Palabras encadenadas: the country and the train ---
 
-const LINE = `Along the foot of the picture, all the way from the left edge to the right edge, runs a railway embankment seen square from the side: its top is dead level, at exactly ${PAISAJE.rail * 100}% of the picture’s height, one straight dark line of rail on a low band of ochre gravel, and nothing stands on it or in front of it. No train anywhere. The horizon is dead level.`
+const LINE = `Along the foot of the picture, all the way from the left edge to the right edge, runs a railway embankment seen square from the side: its top is dead level, at exactly 88% of the picture’s height, one straight dark line of rail on a low band of ochre gravel, and nothing stands on it or in front of it. No train anywhere. The horizon is dead level.`
 const STRIP =
   'A wide panoramic picture that will be cut to a strip a little more than twice as wide as it is tall, so the top tenth is only sky.'
 const LANDS = [
@@ -227,6 +229,8 @@ export const FONDO_PICTURES: Record<string, FondoPrompt> = {
       {
         shape: 'landscape' as const,
         size: `${PAISAJE.w}x${PAISAJE.h}`,
+        // so that the rail lies level from one to the next
+        gravity: 'south' as const,
         ref: POSTER_REF,
         prompt: [LANDS[i], LINE, STRIP, POSTER, NONE].join(' '),
       },
@@ -237,6 +241,7 @@ export const FONDO_PICTURES: Record<string, FondoPrompt> = {
     size: `${TREN.w}x${TREN.h}`,
     ref: POSTER_REF,
     cutout: true,
+    level: '20%,95%',
     prompt: `A small, friendly Spanish steam engine of about 1925 with its short tender, in deep sea green with terracotta wheels and a mustard band, a round-topped chimney and a cab with an open window. ${SIDE}`,
   },
   [VAGON]: {
@@ -244,6 +249,7 @@ export const FONDO_PICTURES: Record<string, FondoPrompt> = {
     size: `${TREN.w}x${TREN.h}`,
     ref: [POSTER_REF, full(LOCOMOTORA)],
     cutout: true,
+    level: '20%,95%',
     prompt: `One short railway carriage of about 1925 that belongs to the engine in the second reference image, drawn at the same scale and in the same colours and manner: a low, long wooden carriage body, one and a half to two times as wide as it is high. Along the top of its side, five equal small square windows, plain pale cream. Below them, over at least half of the side’s height and nearly its whole width, one large, perfectly plain, empty cream signboard with straight edges, on which a word will be written later. Terracotta below the sign, a dark slate-blue roof, gently curved, four small wheels in two pairs, and a short coupling bar at each end. The first reference image is for the poster’s style only. ${SIDE}`,
   },
   [DIA]: {

@@ -481,15 +481,15 @@ function Game({
 // between two as a share of a window. And the same for the engine.
 const CAR = {
   span: 1,
-  sign: { x: 0.083, y: 0.375, w: 0.833, h: 0.375 },
-  windows: { x: 0.083, y: 0.19, w: 0.833, h: 0.14, n: 5, gap: 0.45 },
+  sign: { x: 0.08, y: 0.462, w: 0.84, h: 0.24 },
+  windows: { x: 0.133, y: 0.32, w: 0.73, h: 0.127, n: 5, gap: 1.12 },
 }
 const ENGINE = {
   span: 1,
   // Its width beside a carriage's
   size: 1.1,
   // The mouth of its chimney, on the engine as shown, heading left
-  chimney: { x: 0.17, y: 0.1 },
+  chimney: { x: 0.167, y: 0.17 },
 }
 
 const share = (n: number) => `${n * 100}%`
@@ -695,9 +695,11 @@ function End({
           ? `Hele veien fra fjellene til havet, med ${links + 1} vogner.`
           : end.score > end.before && end.before > 0
             ? `Ny rekord! Den forrige var ${end.before}.`
-            : end.score >= best
+            : end.score >= best && best > 0
               ? 'Din beste kjede hittil.'
-              : `Din beste kjede: ${best} av ${LENGTH}.`}
+              : best > 0
+                ? `Din beste kjede: ${best} av ${LENGTH}.`
+                : 'Toget kom fram likevel.'}
       </p>
       <div className="en-acts">
         <TodayNext page="cadena" className="en-btn" />

@@ -286,7 +286,8 @@ function paint(name) {
   })
 }
 
-// Cut from the middle to the shape it is shown in; a cut-out trimmed to
+// Cut from the middle (or `gravity`) to the shape it is shown in; a cut-out
+// (with `level`, its faintest specks cleared first) trimmed to
 // what it shows and fitted into its size, standing on the bottom edge; a
 // sheet cut apart into its parts first
 function forWeb(name) {
@@ -300,6 +301,7 @@ function forWeb(name) {
   const fit = (input, n, gravity, trim = true) =>
     execFileSync('magick', [
       ...input,
+      ...(p.level ? ['-channel', 'A', '-level', p.level, '+channel'] : []),
       ...(trim ? ['-trim', '+repage'] : []),
       '-resize',
       p.size,
@@ -347,7 +349,7 @@ function forWeb(name) {
       '-resize',
       `${p.size}^`,
       '-gravity',
-      'center',
+      p.gravity ?? 'center',
       '-extent',
       p.size,
       ...webp,

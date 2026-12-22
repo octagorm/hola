@@ -50,7 +50,7 @@ const STAMPS: Record<string, string> = {
 
 const MURALS: Record<string, string> = {
   panadera:
-    'a sturdy woman baker in a white cap and apron, sliding a round loaf into a domed brick oven with a long wooden peel, a basket of loaves beside her',
+    'a sturdy woman baker in a plain white headscarf and apron, sliding a round loaf into a domed brick oven with a long wooden peel, a basket of loaves beside her',
   pescador:
     'an old fisherman with a cap, sitting on an upturned boat on the beach mending a net, two big fish in a basket, the sea and one sail behind',
   alfarera:
@@ -69,8 +69,9 @@ const MURALS: Record<string, string> = {
 
 // What a mural is: painted tiles, but the page draws the joints between
 // them itself, over its own nine by nine
+// (a plainer description gave modern cartoons)
 const TILES =
-  'A picture painted on glazed ceramic, as on the old tile panels of Spanish kitchens and patios: brushed in cobalt blue of two or three strengths on milk-white glaze, with lemon yellow, a leaf green and a little terracotta orange as the only other colours, flat and simple, bold dark blue contours, large plain areas of white. A light, humorous hand. The scene fills the whole square from edge to edge, with a simple ground line and a few small plants, and in each corner one small blue-and-yellow leaf ornament. Seen flat from the front, evenly lit, no gloss, no reflections. Do NOT draw any joints, grid lines, cracks or single tiles: the surface is one unbroken picture. No lettering, words or numbers, no signature and no frame. An original picture, not a copy of any artist’s work. Square format.'
+  'A picture painted by hand on glazed ceramic, as on the Catalan and Valencian trade tiles (rajoles d’oficis) of the eighteenth century: painted with a soft, loaded brush in thin cobalt washes of three or four strengths on milk-white tin glaze, the edges of the washes a little uneven and bled into the glaze, the drawing in fine, lively dark-blue brush lines that swell and thin. Mostly blue and white, with small touches of lemon yellow, leaf green and terracotta orange. The figure is naive and a little stiff, as folk painters drew, in plain old-fashioned country clothes; face and hands are left in the white of the glaze, the features a few small dabs of blue. Quiet humour in the pose alone. Not a modern cartoon, not a children’s-book or marker-pen drawing: no thick even outlines, no emphasis lines, no blushing cheeks, no big smile. The scene fills the whole square from edge to edge, with large plain areas of white, a simple ground line and a few small sponge-dabbed plants, and in each corner one small blue-and-yellow leaf ornament. Seen flat from the front, evenly lit, no gloss, no reflections, the glaze equally white right out to the edges. Do NOT draw any joints, grid lines, cracks or single tiles: the surface is one unbroken picture. No lettering, words or numbers, no signature and no frame. An original picture, not a copy of any artist’s work. Square format.'
 const FIRST_MURAL = `.cache/pictures/${oficioPicture(OFICIOS[0])}.png`
 
 export const FIESTA_PICTURES: Record<string, StampPrompt> = Object.fromEntries(
@@ -81,6 +82,7 @@ export const FIESTA_PICTURES: Record<string, StampPrompt> = Object.fromEntries(
       size: '320x320',
       ref: [POSTER_REF, FIRST_STAMP],
       cutout: true,
+      level: '20%,95%',
       gravity: 'center',
       prompt: [
         `The stamp of a Spanish feast: ${STAMPS[f.id]}.`,
@@ -105,7 +107,7 @@ export const MURAL_PICTURES = Object.fromEntries(
         `A trade: ${MURALS[o.id]}.`,
         TILES,
         i
-          ? 'The reference image is another picture of the same series: match its colours, its line and its ornaments, not its subject.'
+          ? 'The reference image is another picture of the same series: match its colours, its brush, its line and its corner ornaments exactly, not its subject.'
           : '',
       ]
         .join(' ')

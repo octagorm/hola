@@ -61,13 +61,13 @@ export const GAME_INFO: Array<GameInfo> = [
     id: 'letras',
     es: 'Letras',
     no: 'Bokstavene',
-    blurb: 'Det lengste ordet av ni bokstaver',
+    blurb: 'Sett ord av ni bokstaver',
   },
   {
     id: 'cadena',
     es: 'Palabras encadenadas',
     no: 'Ordkjeden',
-    blurb: 'Hvert ord begynner med slutten av det forrige, vogn for vogn',
+    blurb: 'Ord som kobles sammen til et tog',
   },
   {
     id: 'elola',
