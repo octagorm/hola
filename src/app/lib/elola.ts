@@ -13,6 +13,15 @@ export type Article = 'el' | 'la'
 // A run lasts a minute
 export const RUN = 60_000
 
+// Every so many right in a row give the candle some wax back: this much
+// time, and never more than it was lit with
+export const ROW = 5
+export const WAX = 3_000
+
+// The time spent of a run once a row of right answers has given its wax
+export const waxed = (spent: number, row: number) =>
+  row > 0 && row % ROW === 0 ? Math.max(0, spent - WAX) : spent
+
 // The article a noun is said with in the singular: el agua, though agua
 // is feminine
 export const articleOf = (w: Word): Article =>
@@ -30,6 +39,10 @@ const EITHER = new Set([
   'el bebé',
   'el poeta',
   'el organista',
+  'el coleccionista',
+  'el habitante',
+  'el visitante',
+  'el policía',
 ])
 
 // The nouns that can be asked: singular ones (not los padres), of one
@@ -94,8 +107,6 @@ const EXCEPTIONS: Record<string, string> = {
     'Ord på *-ión* er som regel hunkjønn, men *avión* er et unntak: *el avión*.',
   'el policía':
     '*El policía* er en politimann, og får *el*. *La policía* er politiet, eller en politikvinne.',
-  'el coleccionista':
-    'Ord på *-ista* om en person får *el* for en mann og *la* for en kvinne: *el coleccionista*, *la coleccionista*.',
   'la flor':
     'Ord på *-or* er som regel hankjønn, men *flor* er et unntak: *la flor*.',
 }

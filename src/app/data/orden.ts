@@ -351,6 +351,7 @@ export const SENTENCES: Array<Sentence> = [
   // --- Five and six words ---
   {
     line: 'No me>me_gusta=jeg gusta>me_gusta=liker la lluvia>la_lluvia .',
+    also: ['La lluvia>la_lluvia no me>me_gusta=jeg gusta>me_gusta=liker .'],
     no: 'Jeg liker ikke regn.',
     level: 3,
     pic: 'lluvia',
@@ -530,6 +531,7 @@ export const SENTENCES: Array<Sentence> = [
   },
   {
     line: 'No me gustan>gustar nada los lunes>el_lunes .',
+    also: ['Los lunes>el_lunes no me gustan>gustar nada .'],
     no: 'Jeg liker ikke mandager i det hele tatt.',
     level: 4,
     pic: 'lluvia',

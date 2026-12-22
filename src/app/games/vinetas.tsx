@@ -1,3 +1,5 @@
+import { vineta } from '../data/ordenLayout'
+import { PICTURES } from '../data/pictures'
 import type { ReactNode } from 'react'
 import type { Pic } from '../data/orden'
 
@@ -5,7 +7,9 @@ import type { Pic } from '../data/orden'
 // sentence can have, drawn in ink and coloured by hand in four colours:
 // the classes r, b, y and g (red, blue, yellow, green), s for the sky, p
 // for the paper and k for ink. `bare` leaves them uncoloured, as a print
-// before the colour is laid on (games/orden.css).
+// before the colour is laid on (games/orden.css). A vignette that is painted
+// (data/ordenLayout.ts) is shown instead, in grey ink until its colour is
+// laid on.
 
 const PICS: Record<Pic, ReactNode> = {
   casa: (
@@ -506,6 +510,15 @@ export function Vineta({
   bare?: boolean
   className?: string
 }) {
+  if (PICTURES.has(vineta(pic)))
+    return (
+      <span
+        className={`or-vig painted ${bare ? 'bare' : ''} ${className}`}
+        aria-hidden="true"
+      >
+        <img src={`/${vineta(pic)}.webp`} alt="" draggable={false} />
+      </span>
+    )
   return (
     <svg
       className={`or-vig ${bare ? 'bare' : ''} ${className}`}

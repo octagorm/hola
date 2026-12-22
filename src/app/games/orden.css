@@ -549,6 +549,41 @@
   fill: var(--vk);
 }
 
+/* A painted vignette: the ink first, on the sheet's own paper, and its
+   colour washed in from the left once the sentence is put right */
+.or-vig.painted {
+  position: relative;
+  overflow: hidden;
+  background: var(--vp);
+}
+
+.or-strip .or-vig.painted {
+  position: absolute;
+}
+
+.or-vig.painted img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.or-panel > .or-vig.painted img {
+  animation: or-wash 1.1s ease-out both;
+}
+
+.or-panel > .or-vig.painted.bare img {
+  animation: none;
+  filter: grayscale(1) contrast(1.35) brightness(1.12);
+  mix-blend-mode: multiply;
+}
+
+@keyframes or-wash {
+  from {
+    filter: grayscale(1) contrast(1.35) brightness(1.12);
+  }
+}
+
 /* --- A wider screen --- */
 
 @media (min-width: 720px) {
@@ -602,7 +637,8 @@
 @media (prefers-reduced-motion: reduce) {
   .or-tile.shake,
   .or-printed,
-  .or-point {
+  .or-point,
+  .or-panel > .or-vig.painted img {
     animation: none;
   }
 
