@@ -26,6 +26,10 @@ const FILES = new Map(
 // fallback
 export const RECORDED = FILES.size > 0
 
+// Whether a text has a recording: a presenter's asides are better unsaid
+// than said by the browser's voice
+export const recorded = (text: string) => FILES.has(text)
+
 let chosen = ''
 let rate = 1
 

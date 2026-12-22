@@ -64,7 +64,7 @@ export default function Crucigrama() {
   const back = useBack('crucigrama')
   const [round, setRound] = useState(() => ({
     n: 0,
-    size: 'small' as Size,
+    size: 'small',
     p: make(bank),
     picture: postal(),
   }))

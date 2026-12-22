@@ -56,6 +56,28 @@ export function ring(
 export const isRight = (typed: string, clue: Clue) =>
   letters(typed) === clue.answer
 
+// --- The round ---
+
+// The seconds the clock gives each letter, for who wants one
+export const PER_LETTER = 9
+// Under this many seconds left, she says so
+export const HURRY = 20
+
+// A letter left for the next time round comes back with help: the first
+// letter of the word the ring does not give already, and one more for each
+// time it has been passed since, never the last
+export const helpFor = (clue: Clue, passes: number) =>
+  passes
+    ? clue.answer.slice(
+        0,
+        Math.min(passes + (clue.starts ? 1 : 0), clue.answer.length - 1),
+      )
+    : ''
+
+// How much a right answer says of the word (lib/bank.ts): less for each
+// letter given
+export const weightFor = (passes: number) => Math.max(0.3, 1 - passes * 0.25)
+
 // --- Marisol, who presents it ---
 
 // What she says as a round goes, each with its Norwegian, shown small
@@ -103,6 +125,10 @@ export const nameOf = (letter: string) => NAMES[ALPHABET.indexOf(letter)]
 // How she asks for a letter, as on the television
 export const asks = (letter: string, starts: boolean) =>
   `${starts ? 'Con la' : 'Contiene la'} ${nameOf(letter)}.`
+
+// The line for a run of right answers, or none
+export const streakLine = (n: number) =>
+  n === 3 ? LINES.streak[0] : n >= 5 && n % 5 === 0 ? LINES.streak[1] : null
 
 // Everything she says, for her recordings (lib/spoken.ts)
 export const SAID: Array<string> = [

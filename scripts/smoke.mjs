@@ -471,6 +471,8 @@ await test(
   async (page) => {
     await go(page, '#rosco')
     await page.locator('.r6-egg').first().waitFor()
+    await page.getByRole('button', { name: 'Spill med klokke' }).click()
+    await page.getByRole('timer').waitFor()
     expect(
       (await page.locator('.r6-egg').count()) >= 8,
       'eight letters or more',
@@ -486,6 +488,11 @@ await test(
       (await page.locator('.r6-egg.pass').count()) === 1,
       'a letter passed',
     )
+    // passed all round, a letter comes back with help
+    const n = await page.locator('.r6-egg').count()
+    for (let i = 2; i < n; i++)
+      await page.getByRole('button', { name: 'Pasapalabra' }).click()
+    await page.getByText('Ordet begynner med').waitFor()
     await page.getByRole('button', { name: 'Stopp her' }).click()
     await page.getByText('Ordene du ikke fikk').waitFor()
   },
