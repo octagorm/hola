@@ -130,7 +130,7 @@ export const CHAPTERS: Array<Chapter> = [
       'Remei (worried): — Bueno=vel … esta_mañana>la_mañana=i_morges dormía>dormir=sov_han aquí=her , al=i sol>el_sol=sola , como=som siempre=alltid . ¡ Pero este=denne gato>el_gato=katten es>ser=er un_mago>el_mago=en_trollmann !',
       'Garrido: — ¿ Y usted=du ha_visto>ver=har_sett algo=noe raro=rart esta_mañana>la_mañana=i_morges ?',
       'Remei: — ¡ Sí=ja ! A_las_nueve_y_media , una_persona>la_persona=en_person abrió>abrir=åpnet la_puerta=døra de=til ^Narcís con=med llave>la_llave=nøkkel .',
-      'Remei (worried): — Llevaba>llevar=personen_hadde_på_seg un_pañuelo>el_pañuelo=et_tørkle azul=blått en=på la_cabeza=hodet , por=på_grunn_av el_viento=vinden . No=ikke vi>ver=så_jeg la_cara=ansiktet .',
+      'Remei (worried): — Llevaba>llevar=personen_hadde_på_seg un_pañuelo>el_pañuelo=et_tørkle azul=blått en=på la_cabeza=hodet , por=på_grunn_av el_viento=vinden . No=ikke le=på_personen vi>ver=så_jeg la_cara=ansiktet .',
       'Remei (glad): — ¿ Llave>la_llave=nøkkel ? Yo=jeg también=også tengo>tener=har una=en , para=for_å regar=vanne sus>su=hans flores>la_flor=blomster . ¡ ^Narcís nunca=aldri se_acuerda>acordarse=husker_det !',
       'Remei (glad): — Y ^Jordi , el_relojero=urmakeren , quiere_a>querer=elsker ^Laia , la_nieta=barnebarnet de=til ^Narcís . ¡ Lo=det sabe>saber=vet todo_el_pueblo>el_pueblo=hele_landsbyen !',
       'El_inspector=inspektøren escribe>escribir=skriver en=i su=sin libreta>la_libreta=notatbok : « Pista>la_pista=spor : un_pañuelo>el_pañuelo=et_tørkle azul=blått … y una_llave>la_llave=en_nøkkel » .',
