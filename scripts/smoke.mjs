@@ -595,7 +595,7 @@ await test(
 )
 
 await test(
-  'the week’s challenge counts a game done, and gives a stamp for three',
+  'the week’s challenge has three games, and a stamp once all are done',
   async (page) => {
     await go(page, '#reto')
     await page.waitForSelector('.q-reto .games a')
