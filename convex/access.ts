@@ -12,12 +12,12 @@ import type { MutationCtx, QueryCtx } from './_generated/server'
 
 type Ctx = QueryCtx | MutationCtx
 
-async function currentUser(ctx: Ctx): Promise<Doc<'users'> | null> {
+export async function currentUser(ctx: Ctx): Promise<Doc<'users'> | null> {
   const userId = await getAuthUserId(ctx)
   return userId ? await ctx.db.get('users', userId) : null
 }
 
-const emailOf = (user: Doc<'users'>) => user.email?.toLowerCase() ?? ''
+export const emailOf = (user: Doc<'users'>) => user.email?.toLowerCase() ?? ''
 const isAdminUser = (user: Doc<'users'>) => emailOf(user) === ADMIN_EMAIL
 
 // The signed-in user; else an error

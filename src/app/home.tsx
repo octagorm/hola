@@ -39,6 +39,7 @@ import {
 } from './lib/today'
 import { EmptyStamp, FeastStamp, GameIcon, Scene, Stamp, TocArt } from './art'
 import { AccountButton, AccountNotice } from './account'
+import { Tarjeta } from './tarjeta'
 import { PaintedScene, SCENE_PAINTED } from './sky'
 import { useAccount } from './lib/account'
 import { Feedback } from './feedback'
@@ -328,6 +329,7 @@ export default function Home() {
       </nav>
 
       <main className="q-home-main">
+        <Tarjeta />
         {tab === 'hoy' && (
           <>
             <section className="q-today">

@@ -3859,6 +3859,55 @@ img.q-pic {
   color: var(--red);
 }
 
+/* --- A card for one player (tarjeta.tsx) --- */
+
+.q-tarjeta {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 22px;
+  padding: 14px 18px 14px 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.q-tarjeta img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+}
+
+.q-tarjeta b,
+.q-tarjeta em {
+  display: block;
+}
+
+.q-tarjeta b {
+  margin-top: 4px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.q-tarjeta .chev {
+  width: 26px;
+  height: 26px;
+  color: var(--red);
+}
+
+.q-tarjeta-open {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #2f6f69;
+}
+
 /* --- About --- */
 
 .q-about {
