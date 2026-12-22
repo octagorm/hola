@@ -199,8 +199,9 @@ interface Store {
   // whether to its end
   setPlace: (text: string, p: number, done?: boolean, w?: number) => void
   // A game or a chapter played to its end: a step of Today's chapter that
-  // was waiting for it is done
-  played: (id: string) => void
+  // was waiting for it is done, and one of the week's challenge, if the
+  // score is what it asks (lib/reto.ts)
+  played: (id: string, score?: number) => void
   setPath: (f: (p: Path | null) => Path | null) => void
   // A lesson chosen as a theme with a priority, or no longer (0): today's
   // chapter meets the chosen themes' words first, from today's new words

@@ -1,17 +1,27 @@
 import { POSTER, POSTER_REF } from './museo-prompts.ts'
 import {
   BUST,
+  CANDELA,
+  DANCER,
   DESERT,
   DIA,
   FACES,
+  FERIA,
   FIESTA,
   IMPRENTA,
+  LOCOMOTORA,
   MARISOL,
   NOCHE,
   OCASO,
+  PAISAJE,
+  PAISAJES,
+  PATIO,
   PLATO,
+  POSES,
   TABERNA,
   TALL,
+  TREN,
+  VAGON,
   WIDE,
   wide,
 } from './fondos.ts'
@@ -106,6 +116,46 @@ const DAYLIGHT =
   'A bright, still morning: the sky pale sea green at the top, fading in a few flat bands to cream at the horizon, with one long thin cream cloud high on the right; the sand pale ochre and straw, the mesas dusty lilac.'
 const SUNDOWN = `The second reference image is this same desert in the morning: paint exactly the same picture, with the horizon, the mesas, the tree, the stones, the cloud and the bands of sand in the same places and at the same sizes, changing only the colours. Now it is dusk, just after sunset: the sky deep violet-blue at the top, fading in a few flat bands through dusky rose to burning orange at the horizon, the cloud coral; the sand russet and plum, the mesas dark violet. The first reference image is for the poster’s style only.`
 
+// --- Sopa de letras: the patio ---
+
+const COURT =
+  'A quiet patio in Seville on a warm morning, seen straight from the front: a plain wall washed in soft terracotta-rose, with a low dado of blue, white and yellow glazed tiles along its foot, a few glazed pots of green plants and red geraniums, and two boughs of a lemon tree with ripe lemons. A broad band of soft shade lies slantwise over the wall. Nobody there.'
+const COURT_TALL =
+  'The lemon boughs hang down only over the top 12% of the picture, from both upper corners. The tiled dado, the pots and a strip of pale stone floor lie in the lowest fifth. Everything between is only the plain, calm wall.'
+const COURT_WIDE =
+  'The lemon tree stands at the right edge, its boughs over the top right corner; at the left edge a tall narrow arched doorway with a wrought-iron gate into cool shade, and pots beside it. The middle two thirds are only the plain, calm wall, with the tiled dado and a strip of pale stone floor in the lowest sixth.'
+
+// --- Acento: the fair, and Candela ---
+
+const FAIR =
+  'The April fair in Seville at night, seen straight from the front across an empty sandy street: in the distance a row of small striped canvas pavilions (casetas) in terracotta and cream, their fronts open and glowing warm yellow inside, a tall festive entrance arch outlined with small round bulbs, and strings of round paper lanterns in coral and cream. The sky is a calm, deep slate blue without a moon. Nobody there.'
+const FAIR_TALL =
+  'The pavilions and the arch lie in one low band between about 72% and 88% of the height, with the sandy street below them. Two strings of lanterns hang across the top 9% only. Everything between is only the plain, calm night sky.'
+const FAIR_WIDE =
+  'The entrance arch stands at the left edge and rises to about 35% of the height; the pavilions lie in a low band at the foot between about 68% and 86% of the height, taller at the right edge. The strings of lanterns hang at the far left and far right of the top. The middle half above the pavilions is only the plain, calm night sky.'
+
+const DANCER_LOOK =
+  'Candela, a proud, funny flamenco dancer of about fifty, sturdy and quick on her feet, with olive skin, black hair in a low bun with one big coral flower, round gold earrings, and a long deep-terracotta dress with three broad flounces and cream polka dots, black shoes; a made-up person'
+const POSE_WORDS = [
+  'standing ready, both hands on her hips, one knee a little bent, looking at the viewer with one eyebrow lifted',
+  'stamping hard: the front foot just struck down with the skirt gathered up in one hand and swinging, the other arm curved high over her head, chin up',
+  'the last pose of the dance, triumphant: both arms high in a curve with the hands turned, back arched, head thrown back a little, laughing',
+  'shrugging kindly, both palms turned up at her sides, head tilted, a small forgiving smile',
+]
+const dancer = `A character sheet for a game: four full-length pictures of the same person side by side in one row, evenly spaced with clear empty space between them, feet on the same level and each the same scale: ${DANCER_LOOK}. From left to right: first ${POSE_WORDS[0]}; second ${POSE_WORDS[1]}; third ${POSE_WORDS[2]}; fourth ${POSE_WORDS[3]}. The whole figure from the hair to the shoes is in the picture, and no arm or skirt touches the next figure. The same person, clothes and colours in all four. A cut-out for a game, on a fully transparent background: no ground, no floor, no shadow, nothing behind it. ${SHEET_STYLE} ${NONE}`
+
+// --- Palabras encadenadas: the country and the train ---
+
+const LINE = `Along the foot of the picture, all the way from the left edge to the right edge, runs a railway embankment seen square from the side: its top is dead level, at exactly ${PAISAJE.rail * 100}% of the picture’s height, one straight dark line of rail on a low band of ochre gravel, and nothing stands on it or in front of it. No train anywhere. The horizon is dead level.`
+const STRIP =
+  'A wide panoramic picture that will be cut to a strip a little more than twice as wide as it is tall, so the top tenth is only sky.'
+const LANDS = [
+  'The Spanish mountains early in the morning: great slate-blue and lilac peaks with a little snow, dark pine slopes, a stone village with a church tower on a hillside, a high stone viaduct far off.',
+  'The wide plain of La Mancha at noon: ochre and straw-yellow wheat fields in broad bands, rows of olive trees and vines, three white windmills on a low ridge, a far-off castle, a big pale sky.',
+  'The Mediterranean coast at sunset: orange groves with ripe fruit, white houses with terracotta roofs, a small bay with two fishing boats, umbrella pines, a deep blue-green sea, the sky in flat bands of coral and mustard.',
+]
+const SIDE = `Seen exactly square from the side, dead level, with no perspective, heading to the right, all its wheels standing on one level line at the bottom, the wheels’ undersides cut by nothing. A cut-out for a game, on a fully transparent background: no rails, no ground, no shadow, no smoke, nothing behind it. ${SHEET_STYLE} ${NONE} Landscape format, 3:2.`
+
 const both = (
   name: string,
   tall: string,
@@ -157,6 +207,45 @@ export const FONDO_PICTURES: Record<string, FondoPrompt> = {
     scene(true, TAVERN, TAVERN_TALL),
     scene(false, TAVERN, TAVERN_WIDE),
   ),
+  ...both(
+    PATIO,
+    scene(true, COURT, COURT_TALL),
+    scene(false, COURT, COURT_WIDE),
+  ),
+  ...both(FERIA, scene(true, FAIR, FAIR_TALL), scene(false, FAIR, FAIR_WIDE)),
+  [CANDELA]: {
+    shape: 'landscape',
+    size: `${DANCER.w}x${DANCER.h}`,
+    ref: POSTER_REF,
+    cutout: true,
+    parts: POSES,
+    prompt: dancer,
+  },
+  ...Object.fromEntries(
+    PAISAJES.map((name, i) => [
+      name,
+      {
+        shape: 'landscape' as const,
+        size: `${PAISAJE.w}x${PAISAJE.h}`,
+        ref: POSTER_REF,
+        prompt: [LANDS[i], LINE, STRIP, POSTER, NONE].join(' '),
+      },
+    ]),
+  ),
+  [LOCOMOTORA]: {
+    shape: 'landscape',
+    size: `${TREN.w}x${TREN.h}`,
+    ref: POSTER_REF,
+    cutout: true,
+    prompt: `A small, friendly Spanish steam engine of about 1925 with its short tender, in deep sea green with terracotta wheels and a mustard band, a round-topped chimney and a cab with an open window. ${SIDE}`,
+  },
+  [VAGON]: {
+    shape: 'landscape',
+    size: `${TREN.w}x${TREN.h}`,
+    ref: [POSTER_REF, full(LOCOMOTORA)],
+    cutout: true,
+    prompt: `One short railway carriage of about 1925 that belongs to the engine in the second reference image, drawn at the same scale and in the same colours and manner: a low, long wooden carriage body, one and a half to two times as wide as it is high. Along the top of its side, five equal small square windows, plain pale cream. Below them, over at least half of the side’s height and nearly its whole width, one large, perfectly plain, empty cream signboard with straight edges, on which a word will be written later. Terracotta below the sign, a dark slate-blue roof, gently curved, four small wheels in two pairs, and a short coupling bar at each end. The first reference image is for the poster’s style only. ${SIDE}`,
+  },
   [DIA]: {
     shape: 'portrait',
     size: `${DESERT.w * 2}x${DESERT.h * 2}`,

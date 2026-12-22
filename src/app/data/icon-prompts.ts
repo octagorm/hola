@@ -52,7 +52,7 @@ export const GAME_SUBJECTS: Record<GameIconId, string> = {
   letras:
     'A letterpress print shop: three chunky wooden printing blocks standing in a row, their raised faces plain and inked, cream, terracotta and cream, and a printer’s ink roller with a wooden handle lying in front. Ground: slate blue.',
   cadena:
-    'A chain of words as a string of paper flags: one string hanging in a deep curve across the square, with five triangular paper bunting flags on it, in terracotta, mustard, sea green, slate blue and cream, as at a summer verbena. Ground: a warm evening sand colour.',
+    'A chain of words as a little train: one small steam engine in deep sea green with terracotta wheels, seen square from the side and heading right, pulling one short cream-and-terracotta carriage coupled behind it, on one straight dark rail. Ground: a warm evening sand colour.',
   tapas:
     'A tapas bar: a small round earthenware cazuela with a few olives and a slice of potato tortilla on a little plate, a toothpick in one, on a bar counter. Ground: sea green.',
   porpara:

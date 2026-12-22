@@ -37,6 +37,10 @@ import { ICON_PICTURES } from '../src/app/data/icon-prompts.ts'
 import { FONDO_PICTURES } from '../src/app/data/fondos-prompts.ts'
 import { ORDEN_PICTURES } from '../src/app/data/orden-prompts.ts'
 import { CAMINO_PICTURES } from '../src/app/data/camino-prompts.ts'
+import {
+  FIESTA_PICTURES,
+  MURAL_PICTURES,
+} from '../src/app/data/fiestas-prompts.ts'
 
 const FULL = '.cache/pictures'
 const WEB = 'public'
@@ -241,10 +245,11 @@ Object.assign(PICTURES, ICON_PICTURES)
 // The credential's stamps, a cut-out for each town (data/camino-prompts.ts),
 // set in the middle of their square rather than standing on its foot
 Object.assign(PICTURES, CAMINO_PICTURES)
-// The backgrounds of La palabra, El rosco, Letras, El reloj blando and ¿El
-// o la?, with El rosco's presenter (data/fondos-prompts.ts), and Orden's
-// vignettes (data/orden-prompts.ts)
+// The backgrounds and figures of the games in data/fondos-prompts.ts, the
+// stamps of the week's challenge and Sopa de letras' murals
+// (data/fiestas-prompts.ts), and Orden's vignettes (data/orden-prompts.ts)
 Object.assign(PICTURES, FONDO_PICTURES)
+Object.assign(PICTURES, FIESTA_PICTURES, MURAL_PICTURES)
 Object.assign(PICTURES, ORDEN_PICTURES)
 
 const full = (name) => `${FULL}/${name}.png`
