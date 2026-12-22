@@ -421,6 +421,10 @@ await test(
       await page.keyboard.type('qqqqq')
       await page.keyboard.press('Enter')
       await page.waitForTimeout(150)
+      if (i === 3) {
+        await page.getByRole('button', { name: 'Hva betyr ordet?' }).click()
+        await page.getByText('Ordet betyr').waitFor()
+      }
     }
     await page.getByText('Ordet var').waitFor()
     await page.getByRole('button', { name: 'Øv med et ord til' }).click()
@@ -809,7 +813,7 @@ await test(
         const junk = blocks.slice(0, 3).join('')
         if (!FORMS.some((f) => f.key === junk)) {
           await page.keyboard.type(junk)
-          await page.getByRole('button', { name: 'Sjekk ordet' }).click()
+          await page.getByRole('button', { name: 'Sett ordet' }).click()
           await page.getByText('Det ordet kjenner ikke Hola ennå').waitFor()
           for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace')
         }
@@ -818,8 +822,18 @@ await test(
         await page.keyboard.type(words[0].key)
         await page.keyboard.press('Enter')
         await page
-          .locator('.lt-word', { hasText: words[0].key })
+          .locator('.lt-lines li.on, .lt-poster')
+          .first()
           .waitFor({ timeout: 3000 })
+        // (a sheet with room for one word is printed at once)
+        if (await visible(page, '.lt-lines')) {
+          await page.getByRole('button', { name: 'Et hint' }).click()
+          await page.getByText('Finn et ord på').waitFor()
+          await page
+            .getByRole('button', { name: 'Trykk arket som det er' })
+            .click()
+        }
+        await page.waitForSelector('.lt-poster')
       } else
         await page
           .getByRole('button', { name: 'Vis de lengste ordene' })

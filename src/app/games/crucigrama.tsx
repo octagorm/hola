@@ -62,7 +62,12 @@ export default function Crucigrama() {
   useFont(FONTS)
   const { bank } = useStore()
   const back = useBack('crucigrama')
-  const [round, setRound] = useState(() => ({
+  const [round, setRound] = useState<{
+    n: number
+    size: Size
+    p: Puzzle | null
+    picture: Postal | null
+  }>(() => ({
     n: 0,
     size: 'small',
     p: make(bank),

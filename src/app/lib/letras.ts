@@ -302,6 +302,38 @@ export function longest(
     .slice(0, n)
 }
 
+// A round's sheet has room for this many words, or as many as there are of
+// hers in the letters
+export const SHEET = 5
+export const roomFor = (blocks: Array<string>, forms: Array<Form>) =>
+  Math.min(
+    SHEET,
+    Math.max(
+      1,
+      longest(blocks, forms, SHEET * 4).filter((f) => f.key.length > 2).length,
+    ),
+  )
+
+// The words of a poster in lines, each to be drawn as wide as the sheet:
+// the longest alone, short ones two or three together
+export function lines(words: Array<Form>, wide = 9): Array<Array<Form>> {
+  const left = [...words].sort((a, b) => b.key.length - a.key.length)
+  const out: Array<Array<Form>> = []
+  while (left.length) {
+    const line = [left.shift()!]
+    let n = line[0].key.length
+    for (;;) {
+      const i = left.findIndex((f) => n + 1 + f.key.length <= wide)
+      if (i < 0) break
+      const [f] = left.splice(i, 1)
+      line.push(f)
+      n += 1 + f.key.length
+    }
+    out.push(line)
+  }
+  return out
+}
+
 // The forms said aloud that are not words in the list: plurals and an
 // adjective's forms, for lib/spoken.ts
 export const SAID = [
