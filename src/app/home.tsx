@@ -14,13 +14,15 @@ import {
 import { EPIGRAPH } from './data/quijote'
 import { STORY } from './data/stories'
 import { stageOf } from './data/camino'
-import { GAME_INFO } from './data/games'
+import { fiestaOf } from './data/fiestas'
+import { GAME, GAME_INFO } from './data/games'
 import { AUDIOBOOKS } from './data/lydbok'
 import { BOOKS, SHELVES } from './data/biblioteca'
 import { MADE, minutes } from './lib/lydbok'
 import { THEME_GROUPS } from './data/themes'
 import { LESSON, WORDS } from './data/words'
 import { LINKS, counts, dayKey, inWork, linkShares } from './lib/bank'
+import { retoOf, retosDone, weekOf } from './lib/reto'
 import { canHear, useVoices } from './lib/speech'
 import { useStore } from './lib/store'
 import {
@@ -35,7 +37,7 @@ import {
   stagesWalked,
   todays,
 } from './lib/today'
-import { EmptyStamp, GameIcon, Scene, Stamp, TocArt } from './art'
+import { EmptyStamp, FeastStamp, GameIcon, Scene, Stamp, TocArt } from './art'
 import { AccountButton, AccountNotice } from './account'
 import { PaintedScene, SCENE_PAINTED } from './sky'
 import { useAccount } from './lib/account'
@@ -496,6 +498,7 @@ export default function Home() {
           </>
         )}
 
+        {tab === 'jugar' && <Reto />}
         {tab === 'jugar' &&
           GAME_GROUPS.map((group) => (
             <section key={group.no} className="q-shelf">
@@ -618,6 +621,37 @@ function useDay() {
       window.removeEventListener('pageshow', shown)
     }
   }, [])
+}
+
+// The week's challenge (lib/reto.ts), over the games: which three, and how
+// many are done
+function Reto() {
+  const { bank } = useStore()
+  const now = Date.now()
+  const list = retoOf(bank, now, canHear() !== false)
+  const n = list.filter((r) => r.done).length
+  const weeks = retosDone(bank)
+  const at = weeks.indexOf(weekOf(now)) + 1
+  return (
+    <a className="q-frame q-box q-retobox" href="#reto">
+      {at ? (
+        <FeastStamp fiesta={fiestaOf(at)} n={at} />
+      ) : (
+        <EmptyStamp label={`${n} / ${list.length}`} />
+      )}
+      <span>
+        <span className="q-label">
+          El reto <span>· Ukens utfordring</span>
+        </span>
+        <b lang="es">
+          {at
+            ? fiestaOf(at).es
+            : list.map((r) => GAME[r.game]?.es ?? '').join(' · ')}
+        </b>
+      </span>
+      <ChevronRight className="chev" aria-hidden="true" />
+    </a>
+  )
 }
 
 function StartNotice() {

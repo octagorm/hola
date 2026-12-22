@@ -208,7 +208,7 @@ function Game({
     const saved = done.filter((d) => d.saved).length
     setBest('reloj', total(done))
     if (saved) points(saved)
-    played('reloj')
+    played('reloj', saved)
     setOver(true)
     setTimeout(() => blip('win'), 300)
   }

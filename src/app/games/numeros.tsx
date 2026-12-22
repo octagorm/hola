@@ -225,7 +225,7 @@ export default function Numeros() {
     setBefore(bank.best.numeros ?? 0)
     setBest('numeros', score)
     if (score) points(score)
-    played('numeros')
+    played('numeros', score)
     setPhase('over')
     later(() => blip('win'), 200)
   }

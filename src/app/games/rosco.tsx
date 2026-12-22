@@ -250,7 +250,7 @@ function Game({
     setOver(true)
     setBest('rosco', n)
     if (n) points(n)
-    played('rosco')
+    played('rosco', n)
     setTimeout(() => blip('win'), 400)
   }
 

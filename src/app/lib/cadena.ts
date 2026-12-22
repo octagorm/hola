@@ -38,6 +38,8 @@ export const follows = (prev: string, next: string) =>
 
 // Links in a game, after the word it starts from
 export const LENGTH = 8
+// And on the longer trip
+export const LONGER = 14
 
 // A word the game may put in a chain: one that can be a clue, of three
 // letters or more, and not a name (Navidad, Alhambra) or an abbreviation

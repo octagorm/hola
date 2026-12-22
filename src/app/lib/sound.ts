@@ -81,6 +81,74 @@ function knock(c: AudioContext) {
   o.stop(t + 0.3)
 }
 
+// --- Palmas: a word's rhythm, clapped ---
+
+// Seconds from one syllable to the next
+export const BEAT = 0.36
+
+// A burst of noise, as short as a clap
+function hiss(
+  c: AudioContext,
+  out: AudioNode,
+  at: number,
+  loud: number,
+  pitch: number,
+  long: number,
+) {
+  const n = Math.ceil(c.sampleRate * long)
+  const buffer = c.createBuffer(1, n, c.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < n; i++)
+    data[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3
+  const s = c.createBufferSource()
+  s.buffer = buffer
+  const f = c.createBiquadFilter()
+  f.type = 'bandpass'
+  f.frequency.value = pitch
+  f.Q.value = 0.9
+  const g = c.createGain()
+  g.gain.value = loud
+  s.connect(f).connect(g).connect(out)
+  s.start(at)
+}
+
+// Cupped hands, for a syllable without the stress
+const softClap = (c: AudioContext, out: AudioNode, at: number) =>
+  hiss(c, out, at, 0.35, 1100, 0.07)
+
+// The heel struck down and a sharp clap with it, for the stressed one
+function heel(c: AudioContext, out: AudioNode, at: number) {
+  const o = c.createOscillator()
+  o.type = 'sine'
+  o.frequency.setValueAtTime(170, at)
+  o.frequency.exponentialRampToValueAtTime(58, at + 0.12)
+  const g = c.createGain()
+  g.gain.setValueAtTime(0.0001, at)
+  g.gain.exponentialRampToValueAtTime(0.6, at + 0.006)
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.24)
+  o.connect(g).connect(out)
+  o.start(at)
+  o.stop(at + 0.3)
+  hiss(c, out, at, 0.9, 1900, 0.09)
+}
+
+// A word's syllables beaten out, the stressed one with the heel. Returns
+// what silences the rest of it.
+export function palmas(n: number, stress: number): () => void {
+  const c = on ? context() : null
+  if (!c) return () => {}
+  try {
+    const out = c.createGain()
+    out.connect(c.destination)
+    const from = c.currentTime + 0.02
+    for (let i = 0; i < n; i++)
+      (i === stress ? heel : softClap)(c, out, from + i * BEAT)
+    return () => out.disconnect()
+  } catch {
+    return () => {}
+  }
+}
+
 export type Blip = 'right' | 'wrong' | 'win' | 'tap'
 
 export function blip(kind: Blip) {

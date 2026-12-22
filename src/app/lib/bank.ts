@@ -119,6 +119,9 @@ export interface Bank {
   // Words put off when they came up as new («Utsett til senere»), by id → when.
   // They are met last, after every other word, for LATER days (toMeet)
   later: Record<string, number | undefined>
+  // The games of the week's challenge done (lib/reto.ts), by the week's
+  // Monday and the game, "2026-12-21/sopa" → when
+  reto: Record<string, number | undefined>
 }
 
 export interface ThemeChoice {
@@ -181,6 +184,7 @@ export const emptyBank = (): Bank => ({
   seen: {},
   theme: { on: [], t: 0 },
   kept: {},
+  reto: {},
   place: {},
   later: {},
 })
@@ -725,6 +729,7 @@ export function merge(a: Partial<Bank>, b: Partial<Bank>): Bank {
     'kept',
     'seen',
     'later',
+    'reto',
   ] as const) {
     for (const id of keysOf(a[k], b[k]))
       out[k][id] = Math.max(a[k]?.[id] ?? 0, b[k]?.[id] ?? 0)

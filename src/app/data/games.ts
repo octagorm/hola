@@ -67,7 +67,7 @@ export const GAME_INFO: Array<GameInfo> = [
     id: 'cadena',
     es: 'Palabras encadenadas',
     no: 'Ordkjeden',
-    blurb: 'Hvert ord begynner med slutten av det forrige',
+    blurb: 'Hvert ord begynner med slutten av det forrige, vogn for vogn',
   },
   {
     id: 'elola',

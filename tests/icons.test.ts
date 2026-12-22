@@ -19,6 +19,16 @@ import { SENTENCES as ORDEN } from '../src/app/data/orden'
 import { vineta } from '../src/app/data/ordenLayout'
 import { ORDEN_PICTURES } from '../src/app/data/orden-prompts'
 import { GAME_INFO } from '../src/app/data/games'
+import {
+  FIESTAS,
+  OFICIOS,
+  fiestaPicture,
+  oficioPicture,
+} from '../src/app/data/fiestas'
+import {
+  FIESTA_PICTURES,
+  MURAL_PICTURES,
+} from '../src/app/data/fiestas-prompts'
 import { STAGES, stampPicture } from '../src/app/data/camino'
 import {
   CAMINO_PICTURES,
@@ -101,6 +111,20 @@ describe('the credential’s painted stamps', () => {
   })
 })
 
+describe('the feast stamps and Sopa de letras’ murals', () => {
+  it('have a prompt each', () => {
+    expect(Object.keys(FIESTA_PICTURES)).toEqual(FIESTAS.map(fiestaPicture))
+    expect(Object.keys(MURAL_PICTURES)).toEqual(OFICIOS.map(oficioPicture))
+    for (const [name, p] of Object.entries({
+      ...FIESTA_PICTURES,
+      ...MURAL_PICTURES,
+    })) {
+      expect(p.prompt, name).toMatch(/No lettering/)
+      expect(p.prompt, name).not.toMatch(/undefined/)
+    }
+  })
+})
+
 describe('the games’ painted backgrounds and Orden’s vignettes', () => {
   it('has a prompt for each, in the poster style and under a name of its own', () => {
     const all = { ...FONDO_PICTURES, ...ORDEN_PICTURES }
@@ -111,7 +135,9 @@ describe('the games’ painted backgrounds and Orden’s vignettes', () => {
       expect(p.prompt, name).toMatch(/travel poster/)
       expect(p.prompt, name).toMatch(/No lettering/)
       expect([p.ref].flat()[0], name).toBe('design/sketches/reiseplakat.jpg')
-      expect(name).toMatch(/^(palabra|rosco|letras|elola|reloj|orden)\//)
+      expect(name).toMatch(
+        /^(palabra|rosco|letras|elola|reloj|orden|sopa|acento|cadena)\//,
+      )
     }
     const pics = new Set(ORDEN.map((s) => vineta(s.pic)))
     expect(Object.keys(ORDEN_PICTURES)).toEqual(

@@ -276,7 +276,7 @@ function Board({
     else if (won) record(w.id, true, hint ? 0.15 : 0.3, 'decir')
     if (isDaily) {
       setPalabra(day, won ? guesses.length : 0)
-      played('palabra')
+      played('palabra', won ? 1 : 0)
       if (won) points(TRIES + 1 - guesses.length)
     }
   }, [

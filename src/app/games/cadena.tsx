@@ -1,8 +1,11 @@
 import { Fragment, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Delete } from 'lucide-react'
+import { LOCOMOTORA, PAISAJE, PAISAJES, TREN, VAGON } from '../data/fondos'
+import { PICTURES } from '../data/pictures'
 import { WORDS, meaning } from '../data/words'
 import {
   LENGTH,
+  LONGER,
   choices,
   extend,
   fitting,
@@ -27,8 +30,11 @@ import './cadena.css'
 // syllable of the one before (casa → sábado → domingo …). The chain is
 // found among her words before the game starts (lib/cadena.ts); each link
 // gives the meaning of a word that fits as the clue, and any of Hola's
-// words that fits counts. Each word made hangs a paper flag on the
-// garlands of a summer verbena in a village square at night.
+// words that fits counts. The chain is a train, on its way from the
+// mountains over La Mancha to the sea: each word made is a carriage coupled
+// on behind the last, so the engine is at the left and the train reads as
+// the chain does, the two syllables alike on each side of the coupling. A
+// carriage's windows are lit when its word was made without help.
 
 const FONTS =
   'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Figtree:wght@400;500;600;700;800&display=swap'
@@ -41,6 +47,9 @@ interface Link {
   w: Word
   how: How
 }
+
+// The colours of the four words to pick from, as luggage labels
+const HUES = ['red', 'ochre', 'cream', 'green']
 
 const CLEAN: Array<How> = ['typed', 'picked']
 
@@ -55,26 +64,32 @@ export default function Cadena() {
   const { bank } = useStore()
   const [game, setGame] = useState(() => ({
     n: 0,
+    links: LENGTH,
     path: plan(bank, Date.now()),
   }))
   return (
-    <div className="en-verbena">
+    <div className="en-viaje">
       {game.path ? (
         <Game
           key={game.n}
           start={game.path}
-          onAgain={() =>
-            setGame((g) => ({ n: g.n + 1, path: plan(bank, Date.now()) }))
+          links={game.links}
+          onAgain={(links) =>
+            setGame((g) => ({
+              n: g.n + 1,
+              links,
+              path: plan(bank, Date.now(), Math.random, links),
+            }))
           }
         />
       ) : (
         <>
-          <Night chain={[]} />
+          <Scene chain={[]} links={LENGTH} />
           <main className="en-col">
             <section className="en-panel en-card">
               <p className="kick">Todavía no</p>
-              <h2>Kjeden trenger flere ord</h2>
-              <p>Lær noen nye ord først, så kan de henges opp.</p>
+              <h2>Toget trenger flere ord</h2>
+              <p>Lær noen nye ord først, så kan de kobles på.</p>
               <div className="en-acts">
                 <a className="en-btn" href="#nuevas">
                   Lær nye ord
@@ -87,12 +102,20 @@ export default function Cadena() {
           </main>
         </>
       )}
-      <Plaza />
     </div>
   )
 }
 
-function Game({ start, onAgain }: { start: Array<Word>; onAgain: () => void }) {
+function Game({
+  start,
+  links,
+  onAgain,
+}: {
+  start: Array<Word>
+  // How many words to couple on: LENGTH, or LONGER for the longer trip
+  links: number
+  onAgain: (links: number) => void
+}) {
   const { bank, record, offer, points, setBest, played } = useStore()
   // The words planned, the chain made so far among them
   const [path, setPath] = useState<Array<Word>>(start)
@@ -146,12 +169,13 @@ function Game({ start, onAgain }: { start: Array<Word>; onAgain: () => void }) {
     setHint(0)
     setWrong([])
     setShown(null)
-    if (made.length > LENGTH) {
+    if (made.length > links) {
       const score = made.filter((l) => CLEAN.includes(l.how)).length
       setEnd({ score, before: bank.best.cadena ?? 0 })
-      setBest('cadena', score)
+      // (the best is of eight, so the longer trip keeps none)
+      if (links === LENGTH) setBest('cadena', score)
       if (score) points(score)
-      played('cadena')
+      played('cadena', Math.min(LENGTH, score))
       setTimeout(() => blip('win'), 500)
       return
     }
@@ -166,8 +190,8 @@ function Game({ start, onAgain }: { start: Array<Word>; onAgain: () => void }) {
     )
   }
 
-  // A word made: hung on the garland, and said
-  const hang = (w: Word, how: How, route = path) => {
+  // A word made: coupled on to the train, and said
+  const couple = (w: Word, how: How, route = path) => {
     blip('right')
     void say(w.es)
     advance([...chain, { w, how }], route)
@@ -183,7 +207,7 @@ function Game({ start, onAgain }: { start: Array<Word>; onAgain: () => void }) {
       if (bank.cards[want.id]) record(want.id, true, hint ? 0.3 : 1, 'decir')
       else offer([want.id])
       setNote({ text: `${want.bare} · ${meaning(want)}`, ok: true })
-      hang(want, hint ? 'helped' : 'typed')
+      couple(want, hint ? 'helped' : 'typed')
       return
     }
     const words = chain.map((l) => l.w)
@@ -193,21 +217,21 @@ function Game({ start, onAgain }: { start: Array<Word>; onAgain: () => void }) {
       const used = words.some((x) => letters(x.bare) === word)
       setNote({
         text: used
-          ? 'Det ordet henger alt i kjeden. Prøv et annet.'
+          ? 'Det ordet er alt med i toget. Prøv et annet.'
           : 'Det ordet kjenner ikke Hola ennå. Prøv et annet.',
       })
       blip('tap')
       return
     }
     // Another word that fits: the chain goes on from it, if it can
-    const left = LENGTH - k
+    const left = links - k
     const rest = left
       ? extend([...words, w], left, bank, Date.now())
       : [...words, w]
     if (!rest) {
       setNote({
         text: nextOf(w).length
-          ? `${w.bare} passer, men kjeden kan ikke bli lang nok derfra. Prøv et annet.`
+          ? `${w.bare} passer, men toget kan ikke bli langt nok derfra. Prøv et annet.`
           : `${w.bare} passer, men ingen ord begynner på ${link(w.bare)}-. Prøv et annet.`,
       })
       blip('tap')
@@ -218,7 +242,7 @@ function Game({ start, onAgain }: { start: Array<Word>; onAgain: () => void }) {
     if (bank.cards[w.id]) record(w.id, true, 0.3, 'decir')
     else offer([w.id])
     setNote({ text: `Det passer også! ${w.bare} · ${meaning(w)}`, ok: true })
-    hang(w, hint ? 'helped' : 'typed', rest)
+    couple(w, hint ? 'helped' : 'typed', rest)
   }
 
   const pick = (o: Word) => {
@@ -228,7 +252,7 @@ function Game({ start, onAgain }: { start: Array<Word>; onAgain: () => void }) {
       if (!bank.cards[want.id]) offer([want.id])
       else if (!wrong.length) record(want.id, true, 0.6, 'decir')
       setNote({ text: `${want.bare} · ${meaning(want)}`, ok: true })
-      hang(want, wrong.length ? 'helped' : 'picked')
+      couple(want, wrong.length ? 'helped' : 'picked')
       return
     }
     // The first wrong pick counts against the word asked for
@@ -253,7 +277,7 @@ function Game({ start, onAgain }: { start: Array<Word>; onAgain: () => void }) {
     setNote(null)
   }
 
-  // She does not know it: the word is shown and hung, and she goes on.
+  // She does not know it: the word is shown and coupled on, and she goes on.
   // Not knowing a word asked for by its meaning counts fully against it.
   const giveUp = () => {
     if (!want || shown || end) return
@@ -292,28 +316,28 @@ function Game({ start, onAgain }: { start: Array<Word>; onAgain: () => void }) {
 
   return (
     <>
-      <Night chain={chain} shown={shown} done={!!end} />
+      <Scene chain={chain} links={links} shown={shown} done={!!end} />
       <main className="en-col">
         {end ? (
-          <End chain={chain} end={end} onAgain={onAgain} />
+          <End chain={chain} links={links} end={end} onAgain={onAgain} />
         ) : (
           <>
             <section className="en-panel" aria-live="polite">
               <div className="en-step">
                 <span>
-                  Ledd {Math.min(k, LENGTH)} av {LENGTH}
+                  Vogn {Math.min(k, links)} av {links}
                 </span>
                 <i aria-hidden="true">
-                  {Array.from({ length: LENGTH }, (_, i) =>
-                    chain.at(i + 1),
-                  ).map((l, i) => (
-                    <b
-                      key={i}
-                      className={
-                        !l ? '' : CLEAN.includes(l.how) ? 'ok' : 'help'
-                      }
-                    />
-                  ))}
+                  {Array.from({ length: links }, (_, i) => chain.at(i + 1)).map(
+                    (l, i) => (
+                      <b
+                        key={i}
+                        className={
+                          !l ? '' : CLEAN.includes(l.how) ? 'ok' : 'help'
+                        }
+                      />
+                    ),
+                  )}
                 </i>
               </div>
               <div className="en-from" lang="es">
@@ -366,7 +390,7 @@ function Game({ start, onAgain }: { start: Array<Word>; onAgain: () => void }) {
                           <button
                             key={o.id}
                             type="button"
-                            className={`hue-${HUES[(i + 1) % 4]} ${wrong.includes(o.id) ? 'no' : ''}`}
+                            className={`hue-${HUES[i % 4]} ${wrong.includes(o.id) ? 'no' : ''}`}
                             disabled={wrong.includes(o.id)}
                             onClick={() => pick(o)}
                             lang="es"
@@ -448,23 +472,158 @@ function Game({ start, onAgain }: { start: Array<Word>; onAgain: () => void }) {
   )
 }
 
-// The night over the square: the way back and the title, then the
-// garlands hung in front of the village
-function Night({
+// --- The train and the country it runs through ---
+
+// Where things are on the carriage's picture (VAGON, and the drawing that
+// stands in for it), as shares of its width and height: how much of the
+// width a carriage takes in the train, so that the couplings meet; the
+// sign the word is written on; and the row of windows, with the space
+// between two as a share of a window. And the same for the engine.
+const CAR = {
+  span: 1,
+  sign: { x: 0.083, y: 0.375, w: 0.833, h: 0.375 },
+  windows: { x: 0.083, y: 0.19, w: 0.833, h: 0.14, n: 5, gap: 0.45 },
+}
+const ENGINE = {
+  span: 1,
+  // Its width beside a carriage's
+  size: 1.1,
+  // The mouth of its chimney, on the engine as shown, heading left
+  chimney: { x: 0.17, y: 0.1 },
+}
+
+const share = (n: number) => `${n * 100}%`
+const box = (r: { x: number; y: number; w: number; h: number }) => ({
+  left: share(r.x),
+  top: share(r.y),
+  width: share(r.w),
+  height: share(r.h),
+})
+
+// The word on a carriage's sign: what it took from the word before, and
+// what it hands on, in the colours of the two couplings
+function Sign({ l, i, prev }: { l: Link; i: number; prev?: Word }) {
+  const { bare } = l.w
+  const from = prev ? link(prev.bare).length : 0
+  const to = Math.max(from, bare.length - (syllables(bare).at(-1) ?? '').length)
+  return (
+    <span
+      className="sign"
+      style={{ ...box(CAR.sign), '--n': bare.length } as CSSProperties}
+    >
+      <span>
+        {from > 0 && <b className={`l${(i - 1) % 2}`}>{bare.slice(0, from)}</b>}
+        {bare.slice(from, to)}
+        <b className={`l${i % 2}`}>{bare.slice(to)}</b>
+      </span>
+    </span>
+  )
+}
+
+function Carriage({
+  l,
+  i,
+  prev,
+  seen,
+}: {
+  l: Link
+  i: number
+  prev?: Word
+  // Whether it is in view, and so can be reached with the keyboard
+  seen: boolean
+}) {
+  const lit = l.how === 'start' || CLEAN.includes(l.how)
+  const { n, gap, ...row } = CAR.windows
+  return (
+    <button
+      type="button"
+      className={`en-car ${i ? 'on' : ''}`}
+      tabIndex={seen ? undefined : -1}
+      onClick={() => void say(l.w.es)}
+      aria-label={`Hør ${l.w.es}`}
+      lang="es"
+    >
+      <span className="pic">
+        {PICTURES.has(VAGON) ? (
+          <img src={`/${VAGON}.webp`} alt="" />
+        ) : (
+          <CarriageDrawing />
+        )}
+        <span
+          className={`windows ${lit ? 'lit' : ''}`}
+          style={{
+            ...box(row),
+            columnGap: share(gap / (n + gap * (n - 1))),
+          }}
+        >
+          {Array.from({ length: n }, (_, j) => (
+            <i key={j} />
+          ))}
+        </span>
+        <Sign l={l} i={i} prev={prev} />
+      </span>
+    </button>
+  )
+}
+
+// The way back and the title over the sky, and the train under it. The
+// train is moved so that its last carriage and the place for the next are
+// in view; when the trip is over, the view runs along the whole of it to
+// the engine, by the sea.
+function Scene({
   chain,
+  links,
   shown = null,
   done = false,
 }: {
   chain: Array<Link>
+  links: number
   shown?: Word | null
   done?: boolean
 }) {
   const back = useBack('cadena')
+  const cars: Array<Link> = shown
+    ? [...chain, { w: shown, how: 'shown' }]
+    : chain
+  const next = !done && !shown && chain.length > 0
+  // How far the trip has come, in landscapes: 0 at the start of the first,
+  // PAISAJES.length at the end of the last
+  const made = Math.max(0, chain.length - 1)
+  const way = (made / links) * PAISAJES.length
+  const at = Math.min(PAISAJES.length - 1, Math.floor(way))
   return (
-    <div className="en-night">
-      <svg className="en-moon" viewBox="0 0 40 40" aria-hidden="true">
-        <path d="M24 3A17 17 0 1 0 37 30 14 14 0 1 1 24 3Z" />
-      </svg>
+    <div
+      className={`en-scene ${done ? 'done' : ''}`}
+      style={
+        {
+          '--ratio': PAISAJE.w / PAISAJE.h,
+          '--rail': 1 - PAISAJE.rail,
+          '--engine': ENGINE.size,
+          '--shape': TREN.w / TREN.h,
+          '--cars': cars.length + (next ? 1 : 0),
+          '--car-span': CAR.span,
+          '--engine-span': ENGINE.span,
+        } as CSSProperties
+      }
+    >
+      {PAISAJES.map((name, i) => (
+        <div
+          key={name}
+          className={`en-land ${i <= at ? 'here' : ''}`}
+          style={
+            {
+              '--p': Math.min(1, Math.max(0, way - i)),
+            } as CSSProperties
+          }
+          aria-hidden="true"
+        >
+          {PICTURES.has(name) ? (
+            <img src={`/${name}.webp`} alt="" />
+          ) : (
+            <LandDrawing i={i} />
+          )}
+        </div>
+      ))}
       <header className="en-top">
         <a className="en-round" href={back} aria-label="Tilbake">
           <ArrowLeft />
@@ -473,107 +632,93 @@ function Night({
           Palabras encadenadas<small>Ordkjeden</small>
         </h1>
       </header>
-      <div className="en-scene">
-        <Village lit={done} />
-        <Garland chain={chain} shown={shown} done={done} />
-      </div>
-    </div>
-  )
-}
-
-// The colours of the paper flags, in turn along the garlands, and the
-// three places on a string
-const HUES = ['red', 'saffron', 'cream', 'coral', 'green']
-const SPOTS = ['left', 'mid', 'right']
-
-// The garlands: three strings of three paper flags, the first word's and
-// one for each word made, each said on a tap
-function Garland({
-  chain,
-  shown,
-  done,
-}: {
-  chain: Array<Link>
-  shown: Word | null
-  done: boolean
-}) {
-  const flags: Array<Link | null> = Array.from(
-    { length: LENGTH + 1 },
-    (_, i) =>
-      chain.at(i) ??
-      (i === chain.length && shown ? { w: shown, how: 'shown' } : null),
-  )
-  const next = shown ? -1 : chain.length
-  return (
-    <div className={`en-garland ${done ? 'done' : ''}`}>
-      {[0, 1, 2].map((row) => (
-        <div key={row} className="en-string">
-          <svg
-            viewBox="0 0 100 40"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path d="M-2 4Q50 44 102 4" />
-          </svg>
-          {[0, 1, 2].map((col) => {
-            const i = row * 3 + col
-            const f = flags[i]
-            // (where on its string a flag hangs is in cadena.css)
-            const style = { '--i': i } as CSSProperties
-            if (!f)
-              return (
-                <span
-                  key={col}
-                  className={`en-flag ${SPOTS[col]} empty ${i === next && chain.length ? 'next' : ''}`}
-                  style={style}
-                />
-              )
-            const n = f.w.bare.length
-            return (
-              <button
-                key={col}
-                type="button"
-                className={`en-flag ${SPOTS[col]} hue-${HUES[(i * 3) % HUES.length]} ${f.how === 'shown' ? 'pale' : ''} ${n >= 10 ? 'xl' : n >= 8 ? 'l' : ''}`}
-                style={style}
-                onClick={() => void say(f.w.es)}
-                aria-label={`Hør ${f.w.es}`}
-                lang="es"
+      <div className="en-track">
+        <div key={cars.length} className={cars.length > 1 ? 'jolt' : ''}>
+          <div className="en-engine" aria-hidden="true">
+            <span className="pic">
+              {PICTURES.has(LOCOMOTORA) ? (
+                <img src={`/${LOCOMOTORA}.webp`} alt="" />
+              ) : (
+                <EngineDrawing />
+              )}
+              <span
+                className="smoke"
+                style={{
+                  left: share(ENGINE.chimney.x),
+                  top: share(ENGINE.chimney.y),
+                }}
               >
-                <span>{f.w.bare}</span>
-              </button>
-            )
-          })}
+                <i />
+                <i />
+                <i />
+              </span>
+            </span>
+          </div>
+          {cars.map((l, i) => (
+            <Carriage
+              key={l.w.id}
+              l={l}
+              i={i}
+              prev={i ? cars[i - 1].w : undefined}
+              seen={done ? i < 3 : i >= cars.length - 3}
+            />
+          ))}
+          {next && <span className="en-car empty" />}
         </div>
-      ))}
+      </div>
     </div>
   )
 }
 
 function End({
   chain,
+  links,
   end,
   onAgain,
 }: {
   chain: Array<Link>
+  links: number
   end: { score: number; before: number }
-  onAgain: () => void
+  onAgain: (links: number) => void
 }) {
   const best = Math.max(end.before, end.score)
   return (
     <section className="en-panel en-card">
       <p className="kick">
-        {end.score === LENGTH ? '¡Cadena perfecta!' : '¡Cadena completa!'}
+        {end.score === links ? '¡Cadena perfecta!' : '¡Llegamos al mar!'}
       </p>
       <h2>
-        {end.score} av {LENGTH} uten hjelp
+        {end.score} av {links} uten hjelp
       </h2>
       <p>
-        {end.score > end.before && end.before > 0
-          ? `Ny rekord! Den forrige var ${end.before}.`
-          : end.score >= best
-            ? 'Din beste kjede hittil.'
-            : `Din beste kjede: ${best} av ${LENGTH}.`}
+        {links !== LENGTH
+          ? `Hele veien fra fjellene til havet, med ${links + 1} vogner.`
+          : end.score > end.before && end.before > 0
+            ? `Ny rekord! Den forrige var ${end.before}.`
+            : end.score >= best
+              ? 'Din beste kjede hittil.'
+              : `Din beste kjede: ${best} av ${LENGTH}.`}
       </p>
+      <div className="en-acts">
+        <TodayNext page="cadena" className="en-btn" />
+        <button
+          type="button"
+          className="en-btn ghost"
+          onClick={() => onAgain(LENGTH)}
+        >
+          En kjede til
+        </button>
+        <button
+          type="button"
+          className="en-btn ghost"
+          onClick={() => onAgain(LONGER)}
+        >
+          En lengre tur
+        </button>
+        <a className="en-link" href="#">
+          Til forsiden
+        </a>
+      </div>
       <ol className="en-list">
         {chain.map((l, i) => {
           // The part that came from the word before
@@ -604,402 +749,123 @@ function End({
           )
         })}
       </ol>
-      <div className="en-acts">
-        <TodayNext page="cadena" className="en-btn" />
-        <button type="button" className="en-btn ghost" onClick={onAgain}>
-          En kjede til
-        </button>
-        <a className="en-link" href="#">
-          Til forsiden
-        </a>
-      </div>
     </section>
   )
 }
 
-// --- The village round the square, in layers of cut paper ---
+// --- Drawings that stand in for the paintings until they are made ---
 
-// A house: its wall from x, w wide, up to `top`, under a low tiled roof
-interface House {
-  x: number
-  w: number
-  top: number
-  wall: string
-  roof: string
-}
-
-const HOUSES: Array<House> = [
-  { x: -10, w: 100, top: 74, wall: '#f3ead6', roof: '#c4582f' },
-  { x: 84, w: 112, top: 60, wall: '#ebdfc4', roof: '#a9462a' },
-  { x: 240, w: 98, top: 80, wall: '#f3ead6', roof: '#c4582f' },
-  { x: 332, w: 120, top: 64, wall: '#ebdfc4', roof: '#a9462a' },
-  { x: 556, w: 112, top: 70, wall: '#f3ead6', roof: '#c4582f' },
-  { x: 712, w: 108, top: 58, wall: '#ebdfc4', roof: '#a9462a' },
-  { x: 814, w: 98, top: 78, wall: '#f3ead6', roof: '#c4582f' },
-  { x: 906, w: 106, top: 66, wall: '#ebdfc4', roof: '#a9462a' },
-]
-
-// Windows as [x, y, w, h], lit or dark; the dark ones light up when the
-// chain is done
-const WINDOWS: Array<[number, number, number, number, boolean]> = [
-  [12, 90, 12, 16, true],
-  [52, 90, 12, 16, false],
-  [102, 72, 14, 18, true],
-  [142, 72, 14, 18, false],
-  [104, 110, 14, 18, false],
-  [256, 96, 12, 16, true],
-  [300, 96, 12, 16, false],
-  [348, 80, 13, 18, true],
-  [386, 80, 13, 18, false],
-  [424, 80, 13, 18, true],
-  [352, 114, 13, 18, true],
-  [572, 86, 14, 18, true],
-  [610, 86, 14, 18, false],
-  [644, 86, 12, 18, true],
-  [578, 114, 14, 18, false],
-  [728, 72, 14, 18, false],
-  [770, 72, 14, 18, true],
-  [742, 108, 14, 18, true],
-  [830, 94, 12, 16, true],
-  [872, 94, 12, 16, false],
-  [924, 82, 14, 18, true],
-  [964, 82, 14, 18, false],
-  [940, 112, 14, 18, true],
-]
-
-// Doors as [x, w, colour]
-const DOORS: Array<[number, number, string]> = [
-  [148, 18, '#2f5a3e'],
-  [298, 16, '#7a3b22'],
-  [402, 18, '#2f5a3e'],
-  [620, 18, '#7a3b22'],
-  [784, 18, '#2f5a3e'],
-  [848, 16, '#7a3b22'],
-]
-
-// Balconies with geraniums, as [x1, x2, y]
-const BALCONIES: Array<[number, number, number]> = [
-  [94, 168, 94],
-  [340, 444, 102],
-  [720, 800, 94],
-]
-
-// Cypresses behind, as [x, base, height, half width]
-const CYPRESSES: Array<[number, number, number, number]> = [
-  [120, 98, 60, 8],
-  [136, 98, 46, 7],
-  [318, 96, 64, 9],
-  [334, 96, 50, 7],
-  [648, 94, 60, 8],
-  [664, 94, 46, 7],
-  [874, 98, 54, 8],
-]
-
-// Orange trees in front, as [x, y, radius]
-const ORANGE_TREES: Array<[number, number, number]> = [
-  [222, 104, 24],
-  [690, 106, 22],
-]
-
-// The lantern string: two swags meeting at the bell tower
-const sag = (x: number) => {
-  const left = x <= 500
-  const t = left ? x / 500 : (x - 500) / 500
-  const [a, b] = left ? [50, 56] : [56, 50]
-  return a * (1 - t) ** 2 + 184 * t * (1 - t) + b * t * t
-}
-const LANTERNS: Array<[number, string]> = [
-  [60, '#fff1cf'],
-  [180, '#ffd36b'],
-  [300, '#ff9d73'],
-  [420, '#fff1cf'],
-  [580, '#ffd36b'],
-  [700, '#fff1cf'],
-  [820, '#ff9d73'],
-  [940, '#ffd36b'],
-]
-
-const cypress = ([x, base, h, w]: [number, number, number, number]) =>
-  `M${x - w} ${base}C${x - w} ${base - h * 0.55} ${x - w * 0.4} ${base - h * 0.86} ${x} ${base - h}C${x + w * 0.4} ${base - h * 0.86} ${x + w} ${base - h * 0.55} ${x + w} ${base}Z`
-
-function Village({ lit }: { lit: boolean }) {
+// The engine, heading right as in its painting (turned round by the CSS)
+function EngineDrawing() {
   return (
-    <svg
-      className={`en-village ${lit ? 'lit' : ''}`}
-      viewBox="0 0 1000 140"
-      preserveAspectRatio="xMidYMax slice"
-      aria-hidden="true"
-    >
-      <defs>
-        <filter id="en-cut" x="-5%" y="-20%" width="110%" height="140%">
-          <feDropShadow
-            dx="0"
-            dy="2"
-            stdDeviation="1.8"
-            floodColor="#050a1f"
-            floodOpacity=".55"
-          />
-        </filter>
-        <radialGradient id="en-glow">
-          <stop offset="0" stopColor="#ffe3a0" stopOpacity=".85" />
-          <stop offset="1" stopColor="#ffb347" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      {/* Hills, cypresses and the bell tower, far off */}
-      <g filter="url(#en-cut)">
-        <path
-          d="M0 104C80 90 160 96 240 88S400 78 500 84 700 76 780 86 920 90 1000 82V140H0Z"
-          fill="#16234d"
-        />
-        {CYPRESSES.map((c, i) => (
-          <path key={i} d={cypress(c)} fill={i % 2 ? '#163a26' : '#10301f'} />
-        ))}
-        <path d="M472 140V50H528V140Z" fill="#e3cfa6" />
-        <path d="M466 52 500 30 534 52Z" fill="#b9542c" />
-        <path d="M466 52H534V56H466Z" fill="#c9b38a" />
-        <path d="M472 84H528V88H472Z" fill="#c9b38a" />
-        <path d="M488 80V64C488 55 512 55 512 64V80Z" fill="#16234d" />
-        <path
-          d="M494.5 75C494.5 68 496.5 65 500 65S505.5 68 505.5 75Z"
-          fill="#d9a640"
-        />
-        <path
-          d="M500 30V19M495.5 23H504.5"
-          stroke="#e3cfa6"
-          strokeWidth="1.8"
-        />
-        <path d="M497 98H503V110H497Z" fill="#16234d" />
+    <svg viewBox={`0 0 ${TREN.w} ${TREN.h}`}>
+      <path d="M0 318H720V332H0Z" fill="#1f3448" />
+      <path d="M24 176H190V318H24Z" fill="#33695f" />
+      <path d="M36 176Q106 138 178 176Z" fill="#26313c" />
+      <path d="M214 96H372V318H214Z" fill="#3f7f74" />
+      <path d="M200 78H386V98H200Z" fill="#26313c" />
+      <path d="M246 124H338V196H246Z" fill="#f3e6c8" />
+      <path d="M372 168H640A34 66 0 0 1 640 300H372Z" fill="#3f7f74" />
+      <path d="M452 168H470V300H452ZM560 168H578V300H560Z" fill="#dda43c" />
+      <path d="M584 168V66H632V168ZM570 48H646V70H570Z" fill="#26313c" />
+      <path d="M482 168Q482 128 512 128T542 168Z" fill="#dda43c" />
+      <path d="M660 318H704L686 366H648Z" fill="#c4532f" />
+      <g fill="#c4532f">
+        <circle cx="66" cy="362" r="36" />
+        <circle cx="150" cy="362" r="36" />
+        <circle cx="292" cy="344" r="54" />
+        <circle cx="414" cy="344" r="54" />
+        <circle cx="528" cy="364" r="34" />
+        <circle cx="612" cy="364" r="34" />
       </g>
-      {/* The houses round the square, and the church's door */}
-      <g filter="url(#en-cut)">
-        {HOUSES.map((h, i) => (
-          <g key={i}>
-            <path d={`M${h.x} 140V${h.top}H${h.x + h.w}V140Z`} fill={h.wall} />
-            <path
-              d={`M${h.x - 5} ${h.top + 2}L${h.x + h.w / 2} ${h.top - 9}L${h.x + h.w + 5} ${h.top + 2}Z`}
-              fill={h.roof}
-            />
-            <path
-              d={`M${h.x - 5} ${h.top + 2}H${h.x + h.w + 5}V${h.top + 4.5}H${h.x - 5}Z`}
-              fill="#7d3219"
-              opacity=".55"
-            />
-          </g>
-        ))}
-        <path d="M452 140V100H548V140Z" fill="#e9dcc0" />
-        <path d="M448 100H552V95H448Z" fill="#b9542c" />
-        <path d="M486 140V120C486 110 514 110 514 120V140Z" fill="#6b3420" />
-        {WINDOWS.map(([x, y, w, h, on], i) => (
-          <path
-            key={i}
-            className={on ? 'win on' : 'win'}
-            d={`M${x} ${y + h}V${y + 4}Q${x + w / 2} ${y - 2} ${x + w} ${y + 4}V${y + h}Z`}
-          />
-        ))}
-        {DOORS.map(([x, w, c], i) => (
-          <path
-            key={i}
-            d={`M${x} 140V${140 - 26}Q${x + w / 2} ${140 - 31} ${x + w} ${140 - 26}V140Z`}
-            fill={c}
-          />
-        ))}
-        {BALCONIES.map(([a, b, y], i) => (
-          <g key={i}>
-            <path
-              d={`M${a} ${y}H${b}M${a} ${y + 10}H${b}${Array.from(
-                { length: Math.floor((b - a) / 5) + 1 },
-                (_, j) => `M${a + j * 5} ${y}V${y + 10}`,
-              ).join('')}`}
-              stroke="#241a14"
-              strokeWidth="1.2"
-            />
-            <path
-              d={`M${a - 2} ${y + 10}H${b + 2}V${y + 13}H${a - 2}Z`}
-              fill="#241a14"
-            />
-            {Array.from({ length: Math.floor((b - a) / 12) }, (_, j) => {
-              const cx = a + 6 + j * 12
-              return (
-                <g key={j}>
-                  <circle cx={cx - 2} cy={y - 2} r="3" fill="#2e5a32" />
-                  <circle cx={cx + 3} cy={y - 1.5} r="2.6" fill="#2e5a32" />
-                  <circle cx={cx} cy={y - 4} r="2.4" fill="#d8402d" />
-                  <circle cx={cx + 4} cy={y - 5} r="1.8" fill="#e8604a" />
-                </g>
-              )
-            })}
-          </g>
-        ))}
-        {ORANGE_TREES.map(([x, y, r], i) => (
-          <g key={i}>
-            <path d={`M${x - 2} 140V${y}H${x + 2}V140Z`} fill="#3a2414" />
-            <circle cx={x} cy={y - 6} r={r} fill="#1f4a2c" />
-            <circle cx={x - r * 0.55} cy={y + 2} r={r * 0.6} fill="#245433" />
-            <circle cx={x + r * 0.6} cy={y} r={r * 0.62} fill="#1c4429" />
-            {[
-              [-0.5, -0.6],
-              [0.1, -0.9],
-              [0.55, -0.35],
-              [-0.25, 0],
-              [0.3, 0.25],
-              [-0.8, 0.2],
-              [0.85, 0.15],
-              [0, -0.3],
-            ].map(([dx, dy], j) => (
-              <circle
-                key={j}
-                cx={x + dx * r}
-                cy={y - 6 + dy * r}
-                r="2.4"
-                fill="#f08a2a"
-              />
-            ))}
-          </g>
-        ))}
+      <g fill="#f3e6c8">
+        <circle cx="66" cy="362" r="10" />
+        <circle cx="150" cy="362" r="10" />
+        <circle cx="292" cy="344" r="14" />
+        <circle cx="414" cy="344" r="14" />
+        <circle cx="528" cy="364" r="9" />
+        <circle cx="612" cy="364" r="9" />
       </g>
-      {/* Paper lanterns strung across the square */}
-      <path
-        d="M0 50Q250 92 500 56T1000 50"
-        fill="none"
-        stroke="#241a14"
-        strokeWidth="1"
-      />
-      {LANTERNS.map(([x, c]) => {
-        const y = sag(x)
-        return (
-          <g key={x} className="lantern">
-            <circle
-              className="glow"
-              cx={x}
-              cy={y + 12}
-              r="22"
-              fill="url(#en-glow)"
-            />
-            <path d={`M${x} ${y}v3`} stroke="#241a14" strokeWidth="1" />
-            <ellipse cx={x} cy={y + 12} rx="7.5" ry="8.5" fill={c} />
-            <path
-              d={`M${x - 7.5} ${y + 12}h15M${x - 6.5} ${y + 7.5}h13M${x - 6.5} ${y + 16.5}h13`}
-              stroke="#c98a3a"
-              strokeWidth=".6"
-              opacity=".7"
-            />
-            <path
-              d={`M${x - 3.5} ${y + 2.5}h7v2h-7zM${x - 3.5} ${y + 20}h7v2h-7z`}
-              fill="#241a14"
-            />
-          </g>
-        )
-      })}
     </svg>
   )
 }
 
-// The square itself, on a wide screen: a café table on one side and
-// geraniums on the other
-function Plaza() {
+function CarriageDrawing() {
+  const wheels = [118, 206, 514, 602]
   return (
-    <div className="en-plaza" aria-hidden="true">
-      <svg className="en-table" viewBox="0 0 240 170">
-        <defs>
-          <pattern
-            id="en-check"
-            width="14"
-            height="14"
-            patternUnits="userSpaceOnUse"
-          >
-            <rect width="14" height="14" fill="#f6ecd6" />
-            <rect width="7" height="14" fill="#c8402c" opacity=".55" />
-            <rect width="14" height="7" fill="#c8402c" opacity=".55" />
-          </pattern>
-        </defs>
-        <g className="en-cut">
-          {['', 'translate(240 0) scale(-1 1)'].map((t) => (
-            <path
-              key={t}
-              transform={t || undefined}
-              d="M30 170 36 128 33 96Q32 88 42 86M34 128H70M68 128 74 170"
-              fill="none"
-              stroke="#2f5a3e"
-              strokeWidth="5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          ))}
-          <path d="M117 140V170H123V140Z" fill="#241a14" />
-          <path d="M100 168H140" stroke="#241a14" strokeWidth="5" />
-          <path
-            d="M62 104H178L184 140Q173 135 164 141 152 135 142 141 131 135 120 141 109 135 98 141 88 135 76 141 67 135 56 140Z"
-            fill="url(#en-check)"
-          />
-          <path d="M62 104H178V108H62Z" fill="#a8301f" opacity=".35" />
-          <path d="M84 104A12 6 0 0 0 108 104Z" fill="#b8562e" />
-          <g fill="#6b7a2e">
-            <circle cx="90" cy="102.5" r="3" />
-            <circle cx="96" cy="101" r="3" />
-            <circle cx="102" cy="102.5" r="3" />
-          </g>
-          <circle cx="154" cy="94" r="18" fill="url(#en-glow)" />
-          <path d="M146 104V87H162V104Z" fill="#fff1cf" opacity=".92" />
-          <path d="M144 87H164V83H144Z" fill="#241a14" />
-          <path
-            d="M149 83Q154 75 159 83"
-            fill="none"
-            stroke="#241a14"
-            strokeWidth="1.6"
-          />
-          <path
-            d="M154 98V93"
-            stroke="#ff9d40"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
+    <svg viewBox={`0 0 ${TREN.w} ${TREN.h}`}>
+      <path d="M0 318H720V332H0Z" fill="#1f3448" />
+      <path d="M20 60H700V318H20Z" fill="#c4532f" />
+      <path d="M8 62Q30 20 110 20H610Q690 20 712 62Z" fill="#33485c" />
+      <path d="M60 150H660V300H60Z" fill="#f6ecd2" />
+      {wheels.map((x) => (
+        <g key={x}>
+          <circle cx={x} cy="364" r="36" fill="#26313c" />
+          <circle cx={x} cy="364" r="11" fill="#dda43c" />
         </g>
-      </svg>
-      <svg className="en-pots" viewBox="0 0 200 170">
-        <g className="en-cut">
-          {[
-            [56, 1],
-            [140, 0.82],
-          ].map(([x, s]) => (
-            <g
-              key={x}
-              transform={`translate(${x} 170) scale(${s}) translate(-50 -110)`}
-            >
-              <path d="M14 30H86L78 110H22Z" fill="#b8562e" />
-              <path d="M10 22H90V36H10Z" fill="#a14522" />
-              {[
-                [20, 18, 14],
-                [40, 6, 16],
-                [64, 10, 15],
-                [82, 20, 12],
-                [52, 22, 14],
-              ].map(([cx, cy, r], j) => (
-                <circle
-                  key={j}
-                  cx={cx}
-                  cy={cy}
-                  r={r}
-                  fill={j % 2 ? '#2e5a32' : '#25502c'}
-                />
-              ))}
-              {[
-                [26, 0],
-                [48, -12],
-                [70, -6],
-                [86, 6],
-                [36, 12],
-                [60, 8],
-              ].map(([cx, cy], j) => (
-                <g key={j} fill={j % 3 ? '#d8402d' : '#e8604a'}>
-                  <circle cx={cx} cy={cy} r="7" />
-                  <circle cx={cx - 5} cy={cy + 4} r="4.5" />
-                  <circle cx={cx + 5} cy={cy + 3} r="4.5" />
-                </g>
-              ))}
-            </g>
-          ))}
-        </g>
-      </svg>
-    </div>
+      ))}
+    </svg>
+  )
+}
+
+// The three landscapes, each a few flat shapes from the back to the front
+const LANDS: Array<Array<[string, string]>> = [
+  [
+    ['#b9cfcd', 'M0 0H2000V900H0Z'],
+    ['#e9dfc6', 'M0 430H2000V900H0Z'],
+    [
+      '#8d9db5',
+      'M0 560 240 300 420 460 700 210 980 480 1220 280 1500 500 1740 260 2000 440V900H0Z',
+    ],
+    [
+      '#f3ecda',
+      'M700 210 612 290 664 316 706 290 752 330 800 304ZM1740 260 1668 326 1716 346 1756 322 1806 350 1826 318Z',
+    ],
+    [
+      '#5f7f93',
+      'M0 640 320 500 620 620 960 470 1300 640 1640 500 2000 620V900H0Z',
+    ],
+    ['#2f5a55', 'M0 720Q400 600 860 700T1600 680 2000 700V900H0Z'],
+  ],
+  [
+    ['#c9d9cf', 'M0 0H2000V900H0Z'],
+    ['#efe3c2', 'M0 380H2000V900H0Z'],
+    ['#b9b48c', 'M0 580Q360 480 800 560T1500 530 2000 570V900H0Z'],
+    [
+      '#f8f1df',
+      'M560 540V420H620V540ZM900 550V424H960V550ZM1260 540V420H1320V540Z',
+    ],
+    [
+      '#33485c',
+      'M552 422 590 380 628 422ZM892 426 930 384 968 426ZM1252 422 1290 380 1328 422Z',
+    ],
+    ['#dcae52', 'M0 640Q500 560 1000 620T2000 610V900H0Z'],
+    ['#c98f3f', 'M0 710Q600 660 1200 700T2000 690V900H0Z'],
+  ],
+  [
+    ['#e9a77c', 'M0 0H2000V900H0Z'],
+    ['#f0c98a', 'M0 330H2000V900H0Z'],
+    ['#2f6f78', 'M0 520H2000V900H0Z'],
+    ['#f6dfae', 'M900 520A110 110 0 0 1 1120 520Z'],
+    ['#f6ecd2', 'M620 560 690 430V560ZM1420 590 1500 440V590Z'],
+    [
+      '#5d7d86',
+      'M0 540 180 460 420 520 560 540ZM1560 540 1800 440 2000 500V540Z',
+    ],
+    ['#e3c68e', 'M0 640Q340 600 760 680T1500 670 2000 630V900H0Z'],
+    ['#3f6f4c', 'M0 730Q500 670 1000 740T2000 710V900H0Z'],
+  ],
+]
+
+function LandDrawing({ i }: { i: number }) {
+  const y = PAISAJE.h * PAISAJE.rail
+  return (
+    <svg viewBox={`0 0 ${PAISAJE.w} ${PAISAJE.h}`}>
+      {LANDS[i].map(([fill, d], j) => (
+        <path key={j} d={d} fill={fill} />
+      ))}
+      <path d={`M0 ${y}H${PAISAJE.w}V${PAISAJE.h}H0Z`} fill="#c99a58" />
+      <path d={`M0 ${y}H${PAISAJE.w}v10H0Z`} fill="#26313c" />
+    </svg>
   )
 }

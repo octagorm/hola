@@ -394,7 +394,7 @@ function Ear({
   useEffect(() => {
     if (item || !items.length) return
     if (right) points(right)
-    played('sonidos')
+    played('sonidos', right)
     if (!focus) {
       setBefore(bank.best.sonidos ?? 0)
       setBest('sonidos', right)
@@ -660,7 +660,7 @@ function Dictado({ onProgress }: { onProgress: (p: Progress | null) => void }) {
   useEffect(() => {
     if (w || !words.length) return
     if (right) points(right)
-    played('sonidos')
+    played('sonidos', right)
     const t = setTimeout(() => blip('win'), 300)
     return () => clearTimeout(t)
   }, [w])

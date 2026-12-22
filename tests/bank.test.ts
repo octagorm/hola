@@ -238,6 +238,7 @@ describe('two banks merged', () => {
             ...maybe(0.6, { log: log() as Card['log'] }),
           }
         if (r() < 0.25) b.later[id] = n(4)
+        if (r() < 0.25) b.reto[`2026-12-21/${id}`] = n(4)
       }
       if (r() < 0.8)
         b.path = { ...path('abc'[n(3)]), d: `2026-10-2${n(2)}` } as Bank['path']

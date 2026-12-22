@@ -445,7 +445,7 @@ export default function Taxi() {
     s.setBest('taxi', stars)
     const pts = rs.reduce((t, x) => t + Math.max(0, x.stars - 3), 0)
     if (pts) s.points(pts)
-    s.played('taxi')
+    s.played('taxi', stars)
     setPhase('over')
   }
 

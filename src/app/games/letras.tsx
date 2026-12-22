@@ -278,7 +278,7 @@ function Game({ back, onAgain }: { back: string; onAgain: () => void }) {
     setEnd({ score: total, before: bank.best.letras ?? 0 })
     setBest('letras', total)
     if (total) points(total)
-    played('letras')
+    played('letras', total)
     setTimeout(() => blip('win'), 300)
   }
 

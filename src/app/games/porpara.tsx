@@ -79,7 +79,7 @@ export default function PorPara() {
       setOver(true)
       setBest('porpara', score)
       if (score) points(score)
-      played('porpara')
+      played('porpara', score)
       setTimeout(() => blip('win'), 200)
       return
     }
