@@ -359,11 +359,23 @@ function PeekCard({ t, el, more, onClose }: Peeked & { onClose: () => void }) {
     })
   }, [el])
 
+  // The card takes the focus, for a keyboard or a screen reader, and gives
+  // it back to the word when it closes
+  useLayoutEffect(() => {
+    const card = box.current
+    card?.focus({ preventScroll: true })
+    return () => {
+      if (el.isConnected && card?.contains(document.activeElement))
+        el.focus({ preventScroll: true })
+    }
+  }, [el])
+
   if (!w) return null
   const lv = levelOf(w.id)
   return (
     <div
       ref={box}
+      tabIndex={-1}
       className="q-peek"
       style={at}
       role="dialog"

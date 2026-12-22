@@ -340,6 +340,7 @@ body.q-body {
 
 .q-peek {
   position: fixed;
+  outline: none;
   z-index: 50;
   width: min(300px, calc(100vw - 32px));
   background: #fffaf0;

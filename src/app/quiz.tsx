@@ -7,7 +7,7 @@ import { canHear, say, useVoices } from './lib/speech'
 import { blip } from './lib/sound'
 import { useStore } from './lib/store'
 import { weakest } from './lib/bank'
-import { partKey } from './lib/today'
+import { NEW_PARTS, partKey } from './lib/today'
 import { Es, Speak } from './ui'
 import type { Word } from './data/words'
 import type { Card, Link } from './lib/bank'
@@ -480,20 +480,22 @@ export function WordCard({
   )
 }
 
-// --- New words: each met, then read, then heard ---
+// --- New words: each met, then read, then heard, then come up with ---
 
-export type Part = 'met' | 'leer' | 'oir'
+export type Part = 'met' | 'leer' | 'oir' | 'decir'
 
 // The words' parts in an order that spaces them out a little: a word is
-// read after the next is met, and heard after the one after that
+// read after the next is met, heard after the one after that, and asked for
+// from its meaning last
 export function learnQueue(
   ids: Array<string>,
 ): Array<{ id: string; part: Part }> {
   const out: Array<{ id: string; part: Part }> = []
-  for (let k = 0; k < ids.length + 2; k++) {
+  for (let k = 0; k < ids.length + 3; k++) {
     if (k < ids.length) out.push({ id: ids[k], part: 'met' })
     if (k >= 1 && k - 1 < ids.length) out.push({ id: ids[k - 1], part: 'leer' })
-    if (k >= 2) out.push({ id: ids[k - 2], part: 'oir' })
+    if (k >= 2 && k - 2 < ids.length) out.push({ id: ids[k - 2], part: 'oir' })
+    if (k >= 3) out.push({ id: ids[k - 3], part: 'decir' })
   }
   return out
 }
@@ -533,18 +535,24 @@ export function Learn({
           }}
           onKnown={() => {
             know([w.id])
-            onPart(['met', 'leer', 'oir'].map((p) => partKey(w.id, p)))
+            onPart(NEW_PARTS.map((p) => partKey(w.id, p)))
           }}
           onLater={() => {
             putOff(w.id)
-            onPart(['met', 'leer', 'oir'].map((p) => partKey(w.id, p)))
+            onPart(NEW_PARTS.map((p) => partKey(w.id, p)))
           }}
         />
       ) : (
         <Question
           key={key}
           w={w}
-          kind={at.part === 'leer' ? 'leer' : hear === false ? 'elegir' : 'oir'}
+          kind={
+            at.part === 'decir'
+              ? 'elegir'
+              : at.part === 'oir' && hear !== false
+                ? 'oir'
+                : 'leer'
+          }
           pool={pool.length >= 8 ? pool : WORDS}
           onDone={() => onPart([key])}
         />

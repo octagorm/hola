@@ -4,16 +4,19 @@ import {
   FORMS,
   MOST,
   SAID,
+  SHEET,
   SIZE,
   askOf,
   canAsk,
   glossOf,
+  lines,
   longest,
   lookup,
   makeable,
   metForms,
   missing,
   nextLetter,
+  roomFor,
   sure,
   target,
 } from '../src/app/lib/letras'
@@ -191,5 +194,28 @@ describe('a round of Letras', () => {
     expect(missing('CASA', [...'CAS'])).toEqual(['A'])
     expect(makeable('CASA', [...'ASCA'])).toBe(true)
     expect(makeable('CAÑA', [...'CANA'])).toBe(false)
+  })
+})
+
+describe('the sheet', () => {
+  it('has room for as many words as the letters give, five at most', () => {
+    const casa = FORMS.filter((f) => ['CASA', 'TREN'].includes(f.key))
+    expect(roomFor([...'CASAOTRNE'], casa)).toBe(2)
+    expect(roomFor([...'CASAOTRNE'], [])).toBe(1)
+    expect(roomFor([...'CASAOTRNE'], FORMS)).toBe(SHEET)
+  })
+
+  it('sets every word of a poster once, no line wider than it may be', () => {
+    const words = FORMS.filter((f) => f.key.length <= 9).slice(0, 15)
+    for (const wide of [9, 13]) {
+      const set = lines(words, wide)
+      expect(set.flat().sort((a, b) => a.key.localeCompare(b.key))).toEqual(
+        [...words].sort((a, b) => a.key.localeCompare(b.key)),
+      )
+      for (const l of set)
+        expect(
+          l.reduce((n, f) => n + f.key.length, l.length - 1),
+        ).toBeLessThanOrEqual(wide)
+    }
   })
 })

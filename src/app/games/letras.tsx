@@ -511,9 +511,9 @@ function Said({ f }: { f: Form }) {
 // block of colour
 const STYLES = ['ink', 'red', 'block-blue', 'ink', 'block-red', 'blue'] as const
 
-function Poster({ words, wide }: { words: Array<Form>; wide?: number }) {
+function Poster({ words, broad }: { words: Array<Form>; broad?: number }) {
   let y = 0
-  const rows = lines(words, wide).map((line, i) => {
+  const rows = lines(words, broad).map((line, i) => {
     const text = line.map((f) => f.es.toUpperCase()).join(' ')
     // (a letter of Alfa Slab One is about 0.74 of its size wide, and its
     // capitals about 0.72 high)
@@ -637,7 +637,7 @@ function End({
       </p>
       {words.length > 0 && (
         <>
-          <Poster words={words} wide={13} />
+          <Poster words={words} broad={13} />
           <ul>
             {words.map((f) => (
               <li key={f.key}>

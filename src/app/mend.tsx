@@ -21,6 +21,8 @@ export const isStale = (e: unknown) =>
 // Reloads unless the page has just done so, so a file that is really
 // missing cannot loop. True if it is reloading.
 export function reloadOnce(): boolean {
+  // (without a net the page would only be lost too)
+  if (!navigator.onLine) return false
   try {
     const last = Number(sessionStorage.getItem(KEY) || 0)
     if (Date.now() - last < 30_000) return false
@@ -58,6 +60,7 @@ export class Mend extends Component<Props, { error: unknown }> {
 
   render() {
     if (!this.state.error) return this.props.children
+    const offline = isStale(this.state.error) && !navigator.onLine
     const reload = () => {
       try {
         sessionStorage.removeItem(KEY)
@@ -66,18 +69,27 @@ export class Mend extends Component<Props, { error: unknown }> {
       }
       window.location.reload()
     }
-    return <Broken reload={reload} />
+    return <Broken reload={reload} offline={offline} />
   }
 }
 
-export function Broken({ reload }: { reload: () => void }) {
+export function Broken({
+  reload,
+  offline = false,
+}: {
+  reload: () => void
+  // No net, and the page's code not fetched yet
+  offline?: boolean
+}) {
   return (
     <div className="q-broken">
       <div className="q-display text-[64px] leading-none text-[var(--red)]">
         ¡Ay!
       </div>
       <p className="q-muted">
-        Noe gikk galt. Å laste siden på nytt hjelper som regel.
+        {offline
+          ? 'Du er uten nett, og denne siden er ikke hentet ennå. Prøv igjen når nettet er tilbake.'
+          : 'Noe gikk galt. Å laste siden på nytt hjelper som regel.'}
       </p>
       <div className="flex flex-wrap justify-center gap-3">
         <button type="button" className="q-btn" onClick={reload}>

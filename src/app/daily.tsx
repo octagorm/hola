@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { useStore } from './lib/store'
 import { todays } from './lib/today'
@@ -21,9 +22,20 @@ export function useInToday(
   return { step: !!s, done: !!s?.done }
 }
 
-// Where the page's back button leads: today's chapter, if it came from it
+// The page shown before this one, by its hash, or null where the visit
+// began here
+let before: string | null = null
+if (typeof window !== 'undefined')
+  window.addEventListener('hashchange', (e) => {
+    before = new URL(e.oldURL).hash
+  })
+
+// Where the page's back button leads: today's chapter, if it is a step of
+// it and was not opened from the home page's own list
 export function useBack(page: string, arg?: string): string {
-  return useInToday(page, arg).step ? '#hoy' : '#'
+  const { step } = useInToday(page, arg)
+  const [from] = useState(before)
+  return step && from !== '' && from !== '#' ? '#hoy' : '#'
 }
 
 // The way on to the rest of today's chapter, once this step of it is done

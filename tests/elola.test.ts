@@ -4,6 +4,7 @@ import { emptyBank, newCard, withStart } from '../src/app/lib/bank'
 import {
   ENDINGS,
   LEAST,
+  WAX,
   articleOf,
   askable,
   deal,
@@ -11,6 +12,7 @@ import {
   isException,
   nounsMet,
   ruleOf,
+  waxed,
 } from '../src/app/lib/elola'
 import type { Bank } from '../src/app/lib/bank'
 
@@ -233,5 +235,20 @@ describe('¿El o la?', () => {
     // one faded among words that hold
     bank.cards['la casa'] = newCard(now - 10 * 86_400_000, 0.05)
     expect(deal(bank, now, seeded(), 10)[0].id).toBe('la casa')
+  })
+})
+
+describe('the candle', () => {
+  it('gets wax back for every fifth right in a row, never more than it had', () => {
+    expect(waxed(20_000, 4)).toBe(20_000)
+    expect(waxed(20_000, 5)).toBe(20_000 - WAX)
+    expect(waxed(20_000, 10)).toBe(20_000 - WAX)
+    expect(waxed(1_000, 5)).toBe(0)
+    expect(waxed(20_000, 0)).toBe(20_000)
+  })
+
+  it('never asks for a noun both articles are right for', () => {
+    for (const id of ['el visitante', 'el habitante', 'el coleccionista'])
+      expect(askable(word(id))).toBe(false)
   })
 })

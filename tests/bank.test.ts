@@ -646,6 +646,14 @@ describe('the day’s chapter', () => {
     expect(DAILY_GAMES.every((g) => ready(g, 260, clueCount(b)))).toBe(true)
   })
 
+  it('keeps the bar, the numbers and the taxi from one who began with no words', () => {
+    const b = emptyBank()
+    for (const w of WORDS.slice(0, 20)) b.cards[w.id] = newCard(now)
+    for (let d = 0; d < 2 * DAILY_GAMES.length; d++)
+      for (const s of plan(b, now + d * DAY).steps)
+        expect(['tapas', 'numeros', 'taxi']).not.toContain(s.arg)
+  })
+
   it('gives every game its turn, on the days between the chapters too', () => {
     const b = emptyBank()
     for (const w of WORDS.slice(0, 300)) b.cards[w.id] = newCard(now)

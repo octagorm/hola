@@ -102,6 +102,12 @@ export const clueCount = (bank: Bank, extra: Array<Word> = []) =>
     .concat(extra)
     .filter(isClue).length
 
+// Games open to all, but that lean on the everyday words most banks begin
+// with (food and drink, numbers, places): kept out of the chapter of a
+// player who began with none (Helt ny) until SOME words are met
+const LEANING = new Set(['tapas', 'numeros', 'taxi'])
+const SOME = 60
+
 // Whether a game can be made, from how many words are met and how many of
 // them can be clues
 export const ready = (game: string, met: number, clues: number) =>
@@ -184,7 +190,9 @@ export function plan(
   const n = dayNumber(now)
   const chapter = ALL_CHAPTERS.find((c) => bank.read[c.id] === undefined)
   const clues = clueCount(bank, fresh)
-  const games = DAILY_GAMES.filter((g) => ready(g, met, clues))
+  const games = DAILY_GAMES.filter(
+    (g) => ready(g, met, clues) && (met >= SOME || !LEANING.has(g)),
+  )
   // A chapter every other day, once there are words enough to read it by
   const reading = !!chapter && met >= 15
   const story = reading && n % 2 === 0
@@ -271,15 +279,16 @@ export const markDone = (
 
 // The steps played in Today itself keep what has been answered in `got`,
 // so they can be left at any point and taken up again. Review keeps each
-// word answered; new words each word met and its two questions ("el gato
-// met", "el gato leer", "el gato oir"); listening each word heard.
+// word answered; new words each word met and its three questions ("el gato
+// met", "el gato leer", "el gato oir", "el gato decir"); listening each
+// word heard.
 
 export const playedHere = (s: PathStep) =>
   s.k === 'review' || s.k === 'new' || s.k === 'listen'
 
 export const partKey = (id: string, part: string) => `${id} ${part}`
 
-export const NEW_PARTS = ['met', 'leer', 'oir'] as const
+export const NEW_PARTS = ['met', 'leer', 'oir', 'decir'] as const
 
 // A step's parts answered, of how many (of the words still in the list)
 export function progressOf(s: PathStep): { done: number; of: number } {

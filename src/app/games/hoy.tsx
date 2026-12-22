@@ -168,9 +168,13 @@ function Part({ p, i }: { p: Path; i: number }) {
     return [...got, ...fresh].slice(0, LISTEN)
   })
 
-  // No Spanish voice, nothing to listen to
+  // No Spanish voice, nothing to listen to; and with fewer words than the
+  // step asks for, it is done once those there are have been heard
   useEffect(() => {
-    if (s.k === 'listen' && (hear === false || heard.length === 0)) skip()
+    if (s.k !== 'listen') return
+    if (hear === false || heard.length === 0) skip()
+    else if (heard.every((id) => got.has(id)))
+      setPath((q) => (q && q.d === p.d ? markDone(q, i, Date.now()) : q))
   })
 
   if (s.k === 'review')
@@ -191,8 +195,8 @@ function Part({ p, i }: { p: Path; i: number }) {
     return (
       <section className="q-part">
         <p className="q-part-intro">
-          Nye ord fra {lessonsOf(s.ids)}: først ordet, så hva det betyr skrevet
-          og sagt.
+          Nye ord fra {lessonsOf(s.ids)}: først ordet, så hva det betyr, og til
+          slutt hva det heter på spansk.
         </p>
         <Learn ids={s.ids ?? []} got={got} onPart={add} />
       </section>

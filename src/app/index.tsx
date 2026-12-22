@@ -6,6 +6,8 @@ import { MergeAsk } from './account'
 import { CLOUD, WithAccounts } from './lib/cloud'
 import { Reminders } from './reminders'
 import './lib/install'
+// (from the start, since it keeps which page the last one was)
+import './daily'
 import { InkDefs, PeekProvider } from './ui'
 import { Mend } from './mend'
 import Home from './home'

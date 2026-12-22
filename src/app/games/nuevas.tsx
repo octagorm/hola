@@ -10,7 +10,7 @@ import { Es, Page } from '../ui'
 import type { PageProps } from '../registry'
 
 // Five new words whenever, the next in the lessons' order, or the next of
-// one lesson (/#nuevas/comida): each met, then read, then heard
+// one lesson (/#nuevas/comida): each met, then read, heard and come up with
 
 const FIVE = 5
 
