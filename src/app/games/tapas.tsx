@@ -306,7 +306,7 @@ function Bar({
       setBest('tapas', total)
       const firsts = all.filter((r) => r.first).length
       if (firsts) points(firsts)
-      played('tapas')
+      played('tapas', firsts)
       blip('win')
       onClose()
       return

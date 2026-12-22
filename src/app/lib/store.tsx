@@ -22,8 +22,9 @@ import {
   withStart,
 } from './bank'
 import { retheme, todays } from './today'
+import { retoPlayed } from './reto'
 import { keep } from './colecciones'
-import { setVoice } from './speech'
+import { canHear, setVoice } from './speech'
 import { setEffects } from './sound'
 import type { ReactNode } from 'react'
 import type { Bank, Level, Link, Path, ThemeChoice } from './bank'
@@ -437,8 +438,9 @@ export function BankProvider({ children }: { children: ReactNode }) {
   )
 
   const played = useCallback(
-    (id: string) =>
-      setBank((b) => {
+    (id: string, score = 0) =>
+      setBank((was) => {
+        const b = retoPlayed(was, id, score, Date.now(), canHear() !== false)
         // (as todays gives it, a game since taken away put right)
         const p = todays(b, Date.now())
         if (!p) return b

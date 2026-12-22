@@ -1,8 +1,10 @@
 import { PICTURES } from './data/pictures'
 import { TOC_IDS, gameIconPicture, tocPicture } from './data/icons'
 import { stageOf, stampPicture } from './data/camino'
+import { fiestaPicture } from './data/fiestas'
 import type { ReactNode } from 'react'
 import type { Motif } from './data/camino'
+import type { Fiesta } from './data/fiestas'
 import type { GameIconId, TocId } from './data/icons'
 import './artPaint.css'
 
@@ -1063,6 +1065,34 @@ export function Stamp({
         )}
         <g strokeWidth="2.4">{MOTIF[motif](c)}</g>
       </g>
+    </svg>
+  )
+}
+
+// The stamp of a week's challenge done (data/fiestas.ts), the feast's name
+// beside it on the page; a plain star in ink until it is painted
+export function FeastStamp({
+  fiesta,
+  n,
+  className = '',
+}: {
+  fiesta: Fiesta
+  // The stamp's number, counting from 1
+  n: number
+  className?: string
+}) {
+  const painted = fiestaPicture(fiesta)
+  const c = STAMP_COLOR[n % STAMP_COLOR.length]
+  return (
+    <svg className={className} viewBox="0 0 60 56" aria-hidden="true">
+      {PICTURES.has(painted) ? (
+        <image href={`/${painted}.webp`} x="2" width="56" height="56" />
+      ) : (
+        <g filter="url(#q-ring)" fill="none" stroke={c} strokeWidth="2.4">
+          <circle cx="30" cy="28" r="24" />
+          {MOTIF.star(c)}
+        </g>
+      )}
     </svg>
   )
 }

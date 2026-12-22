@@ -3,6 +3,7 @@ import { WORD, WORDS } from '../src/app/data/words'
 import { KNOWN_AT_START } from '../src/app/data/start'
 import {
   LENGTH,
+  LONGER,
   canChain,
   choices,
   extend,
@@ -143,6 +144,16 @@ describe('Palabras encadenadas', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const chain = plan(b, now, seeded(seed))!
       expect(chain).toHaveLength(LENGTH + 1)
+      isChain(chain)
+      for (const w of chain) expect(b.cards[w.id], w.id).toBeTruthy()
+    }
+  })
+
+  it('makes a longer one of them too', () => {
+    const b = withStart(emptyBank(), now)
+    for (let seed = 1; seed <= 20; seed++) {
+      const chain = plan(b, now, seeded(seed), LONGER)!
+      expect(chain).toHaveLength(LONGER + 1)
       isChain(chain)
       for (const w of chain) expect(b.cards[w.id], w.id).toBeTruthy()
     }

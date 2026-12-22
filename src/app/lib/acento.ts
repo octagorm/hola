@@ -13,6 +13,8 @@ import type { Bank } from './bank.ts'
 //   3  a word stressed on the third to last always has one (esdrújula)
 //   4  a tilde on i or u parts it from the vowel beside it (hiato: día)
 //   5  a tilde tells two words apart (tú and tu, qué and que)
+// Beside the words to find the stress of, each round has a rhythm or two to
+// know a word by (ritmo): it is beaten out, and one of three words has it.
 // bank.best.acento is the rule reached, and one more once the last is
 // mastered too.
 
@@ -204,7 +206,8 @@ export const TWINS: Array<Twin> = [
 ]
 
 // A question in a round: a word whose stress is found and whose tilde is
-// placed, or a twin told apart by its tilde alone
+// placed, a rhythm that one of three words has, or a twin told apart by its
+// tilde alone
 export type Item =
   | {
       k: 'word'
@@ -217,6 +220,18 @@ export type Item =
       stress: number
       // The letter with the accent mark, or -1
       mark: number
+    }
+  | {
+      k: 'ritmo'
+      // The word that has the rhythm
+      w: Word
+      kind: Kind
+      syl: Array<string>
+      plain: Array<string>
+      stress: number
+      mark: number
+      // The words offered, as many syllables each, w among them
+      opts: Array<Word>
     }
   | {
       k: 'twin'
@@ -253,12 +268,74 @@ export function twinItem(twin: Twin): Item | null {
   }
 }
 
+// --- The rhythms ---
+
+// Rhythms in a round, and words to choose from
+export const RITMOS = 2
+export const OPTIONS = 3
+
+// Spellings that are two words with different stress once their marks are
+// off (esta and está): no rhythm can be told from them as shown
+const TWO_WAYS = (() => {
+  const at: Record<string, number | undefined> = {}
+  const out = new Set<string>()
+  for (const w of WORDS) {
+    const plain = untilde(w.bare)
+    const s = stressIndex(w.bare)
+    if (at[plain] !== undefined && at[plain] !== s) out.add(plain)
+    at[plain] = s
+  }
+  return out
+})()
+
+const beats = (w: Word) => syllables(w.bare).length
+
+// Whether a word can be asked by its rhythm, or offered for one
+export function rhythmic(w: Word): boolean {
+  const n = beats(w)
+  return !!KIND[w.id] && n >= 2 && n <= 4 && !TWO_WAYS.has(untilde(w.bare))
+}
+
+// A rhythm that is w's, with two others of `from` to choose between, the
+// first ones best: as many syllables, and the stress elsewhere, in two
+// other places if they can. Null if there are none.
+export function ritmoItem(
+  w: Word,
+  from: Array<Word>,
+  random: () => number = Math.random,
+): Item | null {
+  const item = wordItem(w)
+  if (item?.k !== 'word' || !rhythmic(w)) return null
+  const spelt = new Set([untilde(w.bare)])
+  const fits = from.filter((x) => {
+    const plain = untilde(x.bare)
+    if (
+      spelt.has(plain) ||
+      !rhythmic(x) ||
+      beats(x) !== item.syl.length ||
+      stressIndex(x.bare) === item.stress
+    )
+      return false
+    spelt.add(plain)
+    return true
+  })
+  const first = fits.at(0)
+  if (!first) return null
+  const rest = fits.slice(1)
+  const second =
+    rest.find((x) => stressIndex(x.bare) !== stressIndex(first.bare)) ??
+    rest.at(0)
+  if (!second) return null
+  return { ...item, k: 'ritmo', opts: shuffle([w, first, second], random) }
+}
+
 // Whether the tilde is asked: from rule 2 on, once the stress is found,
 // and for a twin alone
 export const asksTilde = (item: Item, rule: number) =>
-  item.k === 'twin' || rule >= 2
+  item.k === 'twin' || (item.k === 'word' && rule >= 2)
 
-// Whether the stress is asked: not of a twin, which sounds as its twin does
+// Whether the stress is asked: not of a twin, which sounds as its twin
+// does, nor of a rhythm, which shows it
 export const asksStress = (item: Item) => item.k === 'word'
 
 // A tilde placed on a letter of the word (null for none): right or not
@@ -329,7 +406,7 @@ function varied(words: Array<Word>, n: number): Array<Word> {
 
 // A round of ten for a rule: words the player has met, of each kind as
 // many as the rule's mix asks, and where too few are met, the first words
-// of the lessons
+// of the lessons. Two of the words are asked by their rhythm.
 export function round(
   bank: Bank,
   rule: number,
@@ -372,7 +449,42 @@ export function round(
       if (item) out.push(item)
     }
   }
-  return shuffle(out, random)
+  return shuffle(withRhythms(out, mix, bank, random), random)
+}
+
+// Two of a round's words asked by their rhythm instead, among words of the
+// kinds the rule knows, all of them met if they can be; left as they are if none will do
+function withRhythms(
+  items: Array<Item>,
+  mix: Array<[Kind | 'twin', number]>,
+  bank: Bank,
+  random: () => number,
+): Array<Item> {
+  const kinds = new Set(mix.map(([k]) => k))
+  const asked = new Set(items.map((x) => x.w.id))
+  const all = shuffle(
+    WORDS.filter((w) => {
+      const k = KIND[w.id]
+      return k && kinds.has(k) && !asked.has(w.id)
+    }),
+    random,
+  )
+  const met = all.filter((w) => bank.cards[w.id])
+  const out = [...items]
+  let made = 0
+  for (const i of shuffle(
+    items.map((_, j) => j),
+    random,
+  )) {
+    if (made >= RITMOS) break
+    const x = items[i]
+    if (x.k !== 'word') continue
+    const item = ritmoItem(x.w, met, random) ?? ritmoItem(x.w, all, random)
+    if (!item) continue
+    out[i] = item
+    made++
+  }
+  return out
 }
 
 // --- What is said after an answer ---

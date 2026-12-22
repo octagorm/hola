@@ -86,7 +86,7 @@ function Sheet({
     if (!over) return
     setBest('orden', score)
     if (score) points(score)
-    played('orden')
+    played('orden', score)
     const t = setTimeout(() => blip('win'), 300)
     return () => clearTimeout(t)
   }, [over])

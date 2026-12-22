@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Volume2 } from 'lucide-react'
+import { OFICIOS, oficioPicture } from '../data/fiestas'
+import { PATIO, wide } from '../data/fondos'
+import { PICTURES } from '../data/pictures'
 import { meaning } from '../data/words'
 import { cellsOf, line, make, match, sameCell, snap } from '../lib/sopa'
 import { blip } from '../lib/sound'
@@ -19,6 +22,10 @@ import './sopa.css'
 // is picked out by dragging across it, or by tapping its first letter and
 // then its last; it is glazed in a colour of its own and said. Tapping a
 // word in the list lights up its first letter.
+//
+// The last word is a secret: only its length is given, until it is asked
+// what it means. Once every word is found the tiles turn over, one by one,
+// and are a mural of an old trade (data/fiestas.ts), a new one each time.
 
 const FONTS =
   'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..800,100&family=Figtree:wght@400;500;600;700;800&display=swap'
@@ -30,6 +37,9 @@ const FONTS =
 const FOUND = 0.6
 const HINTED = 0.3
 const GIVEN = 0.3
+// The secret word seen in the letters before its meaning was asked for:
+// a word recognised, no more
+const SEEN = 0.15
 
 // The glaze each word takes when found, and its letters' colour
 const GLAZE: Array<[string, string]> = [
@@ -64,8 +74,15 @@ export default function Sopa() {
   const enough = !!round.g && clueCount(bank) >= NEEDS.sopa
 
   return (
-    <div className="sl">
-      <Branch />
+    <div className={`sl ${PICTURES.has(PATIO) ? 'painted' : ''}`}>
+      {PICTURES.has(PATIO) ? (
+        <picture className="sl-patio" aria-hidden="true">
+          <source media="(min-width: 700px)" srcSet={`/${wide(PATIO)}.webp`} />
+          <img src={`/${PATIO}.webp`} alt="" />
+        </picture>
+      ) : (
+        <Branch />
+      )}
       <div className="sl-col">
         {enough && round.g ? (
           <Board
@@ -144,11 +161,18 @@ function Board({
   back: string
   onAgain: () => void
 }) {
-  const { record, points, played, settings } = useStore()
+  const { bank, record, points, played, setBest, settings } = useStore()
   const n = g.size
   const [found, setFound] = useState<Array<number>>([])
   const [hinted, setHinted] = useState<Array<number>>([])
   const [given, setGiven] = useState(false)
+  // The secret word's place in the list, and whether its meaning is shown
+  const secret = g.hidden.length - 1
+  const [told, setTold] = useState(false)
+  // The mural behind the tiles: the next one, by how many are uncovered
+  const [before] = useState(() => bank.best.sopa ?? 0)
+  const mural = OFICIOS[before % OFICIOS.length]
+  const painted = PICTURES.has(oficioPicture(mural))
   // The line being dragged, the first letter tapped, and the last line
   // that was no word, fading
   const [sel, setSel] = useState<Array<Cell> | null>(null)
@@ -186,8 +210,10 @@ function Board({
 
   const finish = (got: Array<number>, quit: boolean) => {
     if (got.length) points(got.length)
-    played('sopa')
-    if (!quit) setTimeout(() => blip('win'), 450)
+    played('sopa', quit ? 0 : 1)
+    if (quit) return
+    setBest('sopa', before + 1)
+    setTimeout(() => blip('win'), 450)
   }
 
   const pick = (cells: Array<Cell>) => {
@@ -199,7 +225,8 @@ function Board({
     const h = g.hidden[i]
     const got = [...found, i]
     setFound(got)
-    record(h.word.id, true, hinted.includes(i) ? HINTED : FOUND, 'decir')
+    if (i === secret && !told) record(h.word.id, true, SEEN, 'leer')
+    else record(h.word.id, true, hinted.includes(i) ? HINTED : FOUND, 'decir')
     if (settings.autoplay) void say(h.word.es)
     if (got.length === all) finish(got, false)
     else blip('right')
@@ -281,6 +308,11 @@ function Board({
       void say(h.word.es)
       return
     }
+    if (i === secret && !told) {
+      setTold(true)
+      blip('tap')
+      return
+    }
     if (hinted.includes(i)) return
     setHinted([...hinted, i])
     blip('tap')
@@ -290,7 +322,8 @@ function Board({
   const giveUp = () => {
     if (done) return
     g.hidden.forEach((h, i) => {
-      if (!found.includes(i)) record(h.word.id, false, GIVEN, 'decir')
+      if (!found.includes(i) && (i !== secret || told))
+        record(h.word.id, false, GIVEN, 'decir')
     })
     setGiven(true)
     setAnchor(null)
@@ -380,12 +413,23 @@ function Board({
                     anchor && sameCell(anchor, [r, c]) ? 'anchor' : '',
                     firsts.has(k) && !done ? 'hint' : '',
                     cursor && sameCell(cursor, [r, c]) ? 'cur' : '',
-                    won && !over.has(k) ? 'deco' : '',
+                    won && (painted || !over.has(k)) ? 'deco' : '',
                   ].join(' ')
                   return (
                     <span key={k} className={cls} style={style}>
                       <b className="l">{letter}</b>
-                      {won && !over.has(k) && <i className="m" />}
+                      {won && painted ? (
+                        <i
+                          className="m mural"
+                          style={{
+                            backgroundImage: `url(/${oficioPicture(mural)}.webp)`,
+                            backgroundSize: `${n * 100}% ${n * 100}%`,
+                            backgroundPosition: `${(c / (n - 1)) * 100}% ${(r / (n - 1)) * 100}%`,
+                          }}
+                        />
+                      ) : (
+                        won && !over.has(k) && <i className="m" />
+                      )}
                     </span>
                   )
                 }),
@@ -411,6 +455,7 @@ function Board({
               found={found}
               hinted={hinted}
               given={given}
+              mural={painted && won ? before : null}
               onAgain={onAgain}
             />
           )}
@@ -420,17 +465,21 @@ function Board({
               {g.hidden.map((h, i) => {
                 const got = found.includes(i)
                 const shown = got || given
+                const hush = i === secret && !told && !shown
+                const left = all - found.length
                 const [c1, i1] = glaze(i)
                 return (
                   <li key={h.word.id}>
                     <button
                       type="button"
-                      className={`${got ? 'got' : ''} ${shown && !got ? 'missed' : ''} ${!shown && hinted.includes(i) ? 'hinted' : ''}`}
+                      className={`${got ? 'got' : ''} ${shown && !got ? 'missed' : ''} ${!shown && hinted.includes(i) ? 'hinted' : ''} ${hush ? 'hush' : ''} ${hush && left === 1 ? 'last' : ''}`}
                       onClick={() => hint(i)}
                       aria-label={
                         shown
                           ? `${h.word.es}: ${meaning(h.word)}. Hør ordet`
-                          : `${meaning(h.word)}: ${h.answer.length} bokstaver. Vis første bokstav`
+                          : hush
+                            ? `Hemmelig ord: ${h.answer.length} bokstaver. Vis hva det betyr`
+                            : `${meaning(h.word)}: ${h.answer.length} bokstaver. Vis første bokstav`
                       }
                     >
                       <i
@@ -444,7 +493,13 @@ function Board({
                             : undefined
                         }
                       >
-                        {shown ? '' : hinted.includes(i) ? h.answer[0] : ''}
+                        {shown
+                          ? ''
+                          : hinted.includes(i)
+                            ? h.answer[0]
+                            : hush
+                              ? '?'
+                              : ''}
                       </i>
                       {shown ? (
                         <span className="txt">
@@ -455,7 +510,7 @@ function Board({
                         </span>
                       ) : (
                         <span className="txt">
-                          {meaning(h.word)}
+                          {hush ? 'Et hemmelig ord' : meaning(h.word)}
                           <span className="len" aria-hidden="true">
                             {[...h.answer].map((_, j) => (
                               <i key={j} />
@@ -476,7 +531,8 @@ function Board({
                   står bortover, nedover eller på skrå.
                 </p>
                 <p>
-                  Står du fast? Trykk på ordet i lista, så lyser første bokstav.
+                  Står du fast? Trykk på ordet i lista. Det hemmelige ordet
+                  viser først hva det betyr.
                 </p>
                 <button type="button" className="sl-link" onClick={giveUp}>
                   Vis resten
@@ -495,15 +551,19 @@ function Result({
   found,
   hinted,
   given,
+  mural,
   onAgain,
 }: {
   g: Grid
   found: Array<number>
   hinted: Array<number>
   given: boolean
+  // Which mural was uncovered, counting from 0, if any
+  mural: number | null
   onAgain: () => void
 }) {
   const helped = found.filter((i) => hinted.includes(i)).length
+  const o = mural === null ? null : OFICIOS[mural % OFICIOS.length]
   return (
     <section className={`sl-card sl-result ${given ? '' : 'won'}`}>
       <Rosette />
@@ -520,6 +580,12 @@ function Result({
             ? `${helped} av dem med første bokstav vist.`
             : 'Uten et eneste hint.'}
       </p>
+      {o && (
+        <p className="mural">
+          <b lang="es">{o.es}</b> {o.no} · bilde{' '}
+          {((mural ?? 0) % OFICIOS.length) + 1} av {OFICIOS.length}
+        </p>
+      )}
       <div className="acts">
         <TodayNext page="sopa" className="sl-btn" />
         <button type="button" className="sl-btn ghost" onClick={onAgain}>

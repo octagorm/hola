@@ -83,7 +83,7 @@ export default function Tiempos() {
       setOver(true)
       setBest('tiempos', score)
       if (score) points(score)
-      played('tiempos')
+      played('tiempos', score)
       setTimeout(() => blip('win'), 200)
       return
     }

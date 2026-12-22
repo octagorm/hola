@@ -202,6 +202,12 @@ export const PAGES = [
     no: 'Pilegrimspasset',
     Page: page(() => import('./games/credencial')),
   },
+  {
+    id: 'reto',
+    es: 'El reto de la semana',
+    no: 'Ukens utfordring',
+    Page: page(() => import('./games/reto')),
+  },
 ] as const
 
 export type PageId = (typeof PAGES)[number]['id']

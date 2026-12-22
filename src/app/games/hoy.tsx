@@ -30,6 +30,7 @@ import {
   toHear,
   todays,
 } from '../lib/today'
+import { retoOf } from '../lib/reto'
 import { Drill, Learn } from '../quiz'
 import { Es, LINK_NAME, LinkIcon, Page, Ring, roman } from '../ui'
 import { GameIcon, Stamp, TocArt, isTocId } from '../art'
@@ -300,6 +301,7 @@ function Summary({ p }: { p: Path }) {
   const walked = stagesWalked(bank)
   const n = Math.max(1, walked)
   const stage = stageOf(n)
+  const reto = retoOf(bank, now, canHear() !== false)
   return (
     <section className="q-frame q-card q-summary fx-rise">
       <div className="stamp">
@@ -369,6 +371,10 @@ function Summary({ p }: { p: Path }) {
         </a>
         <a className="q-link" href="#repaso">
           Øv litt til
+        </a>
+        <a className="q-link" href="#reto">
+          Ukens utfordring ({reto.filter((r) => r.done).length} av {reto.length}
+          )
         </a>
       </div>
     </section>

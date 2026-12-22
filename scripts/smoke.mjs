@@ -164,6 +164,7 @@ const PAGES = [
   ['#crucigrama', 'Crucigrama'],
   ['#rosco', 'El rosco'],
   ['#sopa', 'Sopa de letras'],
+  ['#reto', 'El reto de la semana'],
   ['#reloj', 'El reloj blando'],
   ['#porpara', 'Por o para'],
   ['#tiempos', 'Ayer, hoy, mañana'],
@@ -554,6 +555,12 @@ await test(
     expect(words >= 6 && words <= 8, `six to eight words, not ${words}`)
     await page.locator('.sl-list li button').first().click()
     expect(await visible(page, '.sl-tile.hint'), 'a first letter lit')
+    // The last word is a secret until its meaning is asked for
+    await page.getByText('Et hemmelig ord').click()
+    expect(
+      !(await visible(page, '.sl-list .hush')),
+      'the secret word’s meaning shown',
+    )
     // The first word by tapping its first letter and its last, the rest by
     // dragging over them
     const tried = new Set()
@@ -583,6 +590,36 @@ await test(
     await page.getByRole('button', { name: 'En ny sopa' }).click()
     await page.getByRole('button', { name: 'Vis resten' }).click()
     await page.getByText('Las que faltaban').waitFor()
+  },
+  { learner: true },
+)
+
+await test(
+  'the week’s challenge counts a game done, and gives a stamp for three',
+  async (page) => {
+    await go(page, '#reto')
+    await page.waitForSelector('.q-reto .games a')
+    expect((await page.locator('.q-reto .games a').count()) === 3, 'three')
+    expect(!(await visible(page, '.q-reto .games .done')), 'none done yet')
+    // Two of the week's done before, and the last played: ¿El o la? or any
+    // other takes long, so the bank is given all three here, as they are kept
+    await page.evaluate(() => {
+      const bank = JSON.parse(localStorage.getItem('hola:bank:v1'))
+      const d = new Date(Date.now() - 3 * 3600_000)
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+      const p = (n) => String(n).padStart(2, '0')
+      const week = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+      for (const a of document.querySelectorAll('.q-reto .games a'))
+        bank.reto = {
+          ...bank.reto,
+          [`${week}/${a.getAttribute('href').slice(1)}`]: Date.now(),
+        }
+      localStorage.setItem('hola:bank:v1', JSON.stringify(bank))
+    })
+    await page.reload()
+    await page.waitForSelector('.q-reto .head.won')
+    expect((await page.locator('.q-reto .games .done').count()) === 3, 'done')
+    expect((await page.locator('.q-stamps .got').count()) === 1, 'a stamp')
   },
   { learner: true },
 )
@@ -895,11 +932,11 @@ await test(
     }
     await page.getByText(/av 8 uten hjelp/).waitFor()
     expect(
-      (await page.locator('button.en-flag').count()) === 9,
-      'nine flags hung',
+      (await page.locator('button.en-car').count()) === 9,
+      'nine carriages coupled',
     )
-    await page.getByRole('button', { name: 'En kjede til' }).click()
-    await page.waitForSelector('.en-step')
+    await page.getByRole('button', { name: 'En lengre tur' }).click()
+    await page.getByText('Vogn 1 av 14').waitFor()
   },
   { learner: true },
 )
@@ -1287,6 +1324,27 @@ async function acentoWord(page, kinds) {
   return wordItem(w)
 }
 
+// The word that has the rhythm Acento shows, by its place among the three
+async function acentoRhythm(page, kinds) {
+  const stress = await page
+    .locator('.ac-rhythm li')
+    .evaluateAll((els) => els.findIndex((e) => e.classList.contains('big')))
+  const words = await page
+    .locator('.ac-pick button')
+    .evaluateAll((els) => els.map((e) => e.firstChild.textContent))
+  const at = words.findIndex((x) => {
+    const w = WORDS.find(
+      (y) => untilde(y.bare) === x && kinds.includes(kindOfWord(y.id)),
+    )
+    return w && wordItem(w).stress === stress
+  })
+  expect(at >= 0, `no word of ${words.join(', ')} has the rhythm`)
+  return at
+}
+
+const ACENTO_ASKS =
+  '.ac-lantern:not([disabled]), .ac-pick button:not([disabled])'
+
 await test(
   'Acento finds the stress of ten words, opens a rule, and sets a mark',
   async (page) => {
@@ -1294,20 +1352,36 @@ await test(
     await page.getByText('Llanas y agudas').waitFor()
     await page.getByRole('button', { name: /Empezar/ }).click()
     // Nine right, by touch and by key, and one wrong
+    let rhythms = 0
     for (let i = 0; i < 10; i++) {
-      await page.waitForSelector('.ac-lantern:not([disabled])')
-      const { stress } = await acentoWord(page, ['llana', 'aguda'])
-      const at = i === 3 ? (stress ? 0 : 1) : stress
+      await page.waitForSelector(ACENTO_ASKS)
+      const rhythm = (await page.locator('.ac-pick').count()) > 0
+      if (rhythm) rhythms++
+      const right = rhythm
+        ? await acentoRhythm(page, ['llana', 'aguda'])
+        : (await acentoWord(page, ['llana', 'aguda'])).stress
+      const at = i === 3 ? (right ? 0 : 1) : right
       if (i % 2) await page.keyboard.press(String(at + 1))
-      else await page.locator('.ac-lantern').nth(at).click()
+      else
+        await page
+          .locator(rhythm ? '.ac-pick button' : '.ac-lantern')
+          .nth(at)
+          .click()
       await page.locator('.ac-after').waitFor()
       await page.getByRole('button', { name: /^Neste/ }).click()
     }
+    expect(rhythms === 2, `${rhythms} rhythms asked, not two`)
     await page.getByText('9 av 10 riktige').waitFor()
     await page.getByText('Ny regel:').waitFor()
     await page.getByRole('button', { name: /Neste regel/ }).click()
-    // The second rule: the stress, and then the mark where it goes
-    await page.waitForSelector('.ac-lantern:not([disabled])')
+    // The second rule: the stress, and then the mark where it goes (past
+    // any rhythm that comes first)
+    for (;;) {
+      await page.waitForSelector(ACENTO_ASKS)
+      if (!(await page.locator('.ac-pick').count())) break
+      await page.locator('.ac-pick button').first().click()
+      await page.getByRole('button', { name: /^Neste/ }).click()
+    }
     expect(
       (await page.locator('.ac-rule').textContent()) === '2',
       'on the second rule',
@@ -1332,17 +1406,18 @@ await test(
   async (page) => {
     await go(page, '#acento')
     await page.getByRole('button', { name: /Empezar/ }).click()
-    for (let i = 0; i < 3; i++) {
-      await page.waitForSelector('.ac-lantern:not([disabled])')
+    for (let i = 0; i < 5; i++) {
+      await page.waitForSelector(ACENTO_ASKS)
+      const asked = page.locator('.ac-lantern, .ac-pick button')
       const wide = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       )
       expect(wide <= 0, `${wide}px too wide`)
-      for (const box of await page
-        .locator('.ac-lantern')
-        .evaluateAll((els) => els.map((e) => e.getBoundingClientRect())))
+      for (const box of await asked.evaluateAll((els) =>
+        els.map((e) => e.getBoundingClientRect()),
+      ))
         expect(box.left >= 0 && box.right <= 390, 'a lantern off the screen')
-      await page.locator('.ac-lantern').first().click()
+      await asked.first().click()
       await page.getByRole('button', { name: /^Neste/ }).click()
     }
   },

@@ -248,7 +248,7 @@ function Board({
 
   const finish = (solvedNow: Array<number>, quit: boolean) => {
     setEnd(Date.now())
-    played('crucigrama')
+    played('crucigrama', quit ? 0 : 1)
     if (!quit) {
       points(solvedNow.length)
       setTimeout(() => blip('win'), 300)

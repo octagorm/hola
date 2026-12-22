@@ -3690,6 +3690,175 @@ img.q-pic {
   }
 }
 
+/* --- The week's challenge --- */
+
+.q-reto {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.q-reto .head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+
+.q-reto .head svg {
+  width: 116px;
+  height: 116px;
+}
+
+.q-reto .head h2 {
+  margin: 4px 0 4px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.q-reto .head p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.q-reto .games {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.q-reto .games a {
+  height: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) 24px;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 14px;
+}
+
+.q-reto .games .icon {
+  width: 60px;
+  height: 60px;
+}
+
+.q-reto .games b,
+.q-reto .games small {
+  display: block;
+}
+
+.q-reto .games b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+.q-reto .games small {
+  margin-top: 3px;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+
+.q-reto .games a > svg:last-child {
+  width: 24px;
+  height: 24px;
+  color: var(--red);
+}
+
+.q-reto .games .done {
+  border-color: var(--green);
+}
+
+.q-reto .games .done > svg.ok {
+  color: var(--green);
+}
+
+@media (min-width: 700px) {
+  .q-reto .games {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .q-reto .games a {
+    grid-template-columns: 52px minmax(0, 1fr) 20px;
+    gap: 10px;
+    padding: 12px 10px;
+  }
+
+  .q-reto .games .icon {
+    width: 52px;
+    height: 52px;
+  }
+
+  .q-reto .games a > svg:last-child {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.q-reto > .q-label {
+  margin: 8px 0 0;
+}
+
+@media (max-width: 560px) {
+  .q-reto .head {
+    gap: 14px;
+  }
+
+  .q-reto .head svg {
+    width: 84px;
+    height: 84px;
+  }
+
+  .q-reto .head h2 {
+    font-size: 25px;
+  }
+
+  .q-reto .head p {
+    font-size: 16px;
+  }
+}
+
+/* The way there, over the games */
+.q-retobox {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 16px;
+}
+
+.q-retobox > svg:first-child {
+  width: 58px;
+  height: 58px;
+}
+
+.q-retobox b,
+.q-retobox em {
+  display: block;
+}
+
+.q-retobox b {
+  margin-top: 3px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1.15;
+}
+
+.q-retobox .chev {
+  width: 24px;
+  height: 24px;
+  color: var(--red);
+}
+
 /* --- About --- */
 
 .q-about {

@@ -3,6 +3,7 @@ import { WORD, WORDS } from '../src/app/data/words'
 import {
   LAST_RULE,
   MASTERED,
+  RITMOS,
   ROUND,
   RULES,
   TWINS,
@@ -13,6 +14,8 @@ import {
   kindOf,
   kindOfWord,
   opens,
+  rhythmic,
+  ritmoItem,
   round,
   ruleReached,
   tildeRight,
@@ -216,7 +219,7 @@ describe('a round', () => {
         const spelt = items.map((x) => (x.k === 'twin' ? x.twin.es : x.w.bare))
         expect(new Set(spelt).size).toBe(spelt.length)
         for (const x of items) {
-          if (x.k === 'word') expect(b.cards[x.w.id], x.w.id).toBeTruthy()
+          if (x.k !== 'twin') expect(b.cards[x.w.id], x.w.id).toBeTruthy()
           else expect(spelt).not.toContain(x.twin.other)
         }
       }
@@ -228,7 +231,7 @@ describe('a round', () => {
     for (let seed = 1; seed < 20; seed++) {
       const items = round(b, 1, seeded(seed))
       const verbs = items.filter(
-        (x) => x.k === 'word' && x.kind === 'aguda' && x.w.pos === 'v',
+        (x) => x.k !== 'twin' && x.kind === 'aguda' && x.w.pos === 'v',
       )
       expect(verbs.length).toBeLessThanOrEqual(3)
     }
@@ -259,6 +262,69 @@ describe('a round', () => {
     const casa = item('la casa')
     expect(tildeRight(casa, null)).toBe(true)
     expect(tildeRight(casa, 1)).toBe(false)
+  })
+})
+
+describe('a rhythm', () => {
+  it('is asked twice a round, and one word of three has it', () => {
+    for (const b of [withStart(emptyBank(), now), emptyBank()])
+      for (let rule = 1; rule <= LAST_RULE; rule++)
+        for (let seed = 1; seed < 12; seed++) {
+          const rhythms = round(b, rule, seeded(seed)).flatMap((x) =>
+            x.k === 'ritmo' ? [x] : [],
+          )
+          expect(rhythms).toHaveLength(RITMOS)
+          for (const x of rhythms) {
+            expect(x.opts).toHaveLength(3)
+            expect(x.opts).toContain(x.w)
+            expect(new Set(x.opts.map((w) => untilde(w.bare))).size).toBe(3)
+            const n = x.syl.length
+            expect(n >= 2 && n <= 4).toBe(true)
+            for (const w of x.opts) {
+              expect(syllables(w.bare)).toHaveLength(n)
+              expect(stressIndex(w.bare) === x.stress).toBe(w === x.w)
+            }
+          }
+        }
+  })
+
+  it('has only words met to choose from, once some are', () => {
+    const b = withStart(emptyBank(), now)
+    for (const rule of [1, 2, 3])
+      for (let seed = 1; seed < 12; seed++)
+        for (const x of round(b, rule, seeded(seed)))
+          if (x.k === 'ritmo')
+            for (const w of x.opts) expect(b.cards[w.id], w.id).toBeTruthy()
+  })
+
+  it('has the stress in three places where it can', () => {
+    const words = ['el sábado', 'el camarero', 'comprar', 'la semana']
+      .concat(['la ciudad', 'preguntar', 'la canción'])
+      .flatMap((id) => WORD[id] ?? [])
+    const x = ritmoItem(WORD['el sábado']!, words, seeded(2))
+    if (x?.k !== 'ritmo') throw new Error('sábado')
+    expect(new Set(x.opts.map((w) => stressIndex(w.bare))).size).toBe(3)
+  })
+
+  it('is not made without words to choose from, nor asked for its mark', () => {
+    const casa = WORD['la casa']!
+    expect(ritmoItem(casa, [WORD['comprar']!, casa])).toBeNull()
+    expect(ritmoItem(WORD['el sol']!, WORDS)).toBeNull()
+    const x = ritmoItem(casa, WORDS, seeded(4))
+    if (!x) throw new Error('casa')
+    expect(asksStress(x)).toBe(false)
+    expect(asksTilde(x, 3)).toBe(false)
+    expect(why(x)).toContain('nest siste')
+  })
+
+  it('leaves out spellings that are two words without their marks', () => {
+    const plain = new Map<string, number>()
+    for (const w of WORDS.filter(rhythmic)) {
+      const p = untilde(w.bare)
+      const s = stressIndex(w.bare)
+      expect(plain.get(p) ?? s, w.id).toBe(s)
+      plain.set(p, s)
+    }
   })
 })
 

@@ -399,9 +399,218 @@
   gap: 12px;
 }
 
-/* until the stress is answered, since hearing the word gives it away */
-.ac-hear.quiet {
+/* until the answer, since hearing the word gives it away */
+.ac-hear .quiet {
   visibility: hidden;
+}
+
+.ac-hear.alone .quiet {
+  display: none;
+}
+
+/* --- The rhythm: a dot for each syllable, a big one for the stress --- */
+
+.ac-ask small {
+  display: block;
+  margin-top: 3px;
+  font-family: 'Jost', sans-serif;
+  font-size: 15px;
+  color: var(--soft);
+}
+
+.ac-rhythm {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  height: 84px;
+  margin: 6px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.ac-rhythm li {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--cream);
+}
+
+.ac-rhythm li.big {
+  width: 54px;
+  height: 54px;
+  background: var(--red);
+}
+
+.ac-pick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  align-self: stretch;
+}
+
+.ac-pick button {
+  position: relative;
+  min-width: 0;
+  min-height: 58px;
+  padding: 8px 22px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'Rozha One', serif;
+  font-size: 25px;
+  line-height: 1.1;
+}
+
+.ac-pick button:not(:disabled):hover {
+  box-shadow: 0 0 0 4px rgb(233 196 124 / 0.35);
+}
+
+.ac-pick .ac-syl {
+  font-size: 23px;
+}
+
+.ac-pick .ac-syl b {
+  font-weight: 400;
+}
+
+.ac-pick .right {
+  box-shadow: 0 0 0 4px var(--ochre);
+}
+
+.ac-pick .wrong,
+.ac-pick .rest {
+  background: var(--cream-2);
+}
+
+.ac-pick .wrong {
+  animation: ac-shake 0.4s;
+}
+
+.ac-pick kbd {
+  margin-left: 10px;
+  font-family: 'Jost', sans-serif;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* In time with the dance */
+.ac-lantern .body,
+.ac-rhythm li {
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    box-shadow 0.3s,
+    scale 0.12s ease-out;
+}
+
+.ac-lantern.beat .body,
+.ac-rhythm li.beat {
+  scale: 1.1;
+  box-shadow: 0 0 0 6px rgb(227 165 58 / 0.55);
+}
+
+.ac-lantern.lit.beat .body,
+.ac-rhythm li.big.beat {
+  scale: 1.18;
+  box-shadow: 0 0 0 10px rgb(227 165 58 / 0.6);
+}
+
+/* --- Candela, on the sand at the foot of the fair --- */
+
+.ac-dancer {
+  position: fixed;
+  z-index: 0;
+  right: max(12px, calc(50% - 620px));
+  bottom: 14px;
+  height: min(46vh, 420px);
+  aspect-ratio: 3 / 5;
+  pointer-events: none;
+  transition: bottom 0.25s ease-out;
+}
+
+.ac-dancer > div {
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+
+.ac-dancer img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  opacity: 0;
+}
+
+.ac-dancer img.on {
+  opacity: 1;
+}
+
+.ac-dancer .step-a {
+  animation: ac-step-a 0.3s ease-out;
+}
+
+.ac-dancer .step-b {
+  animation: ac-step-b 0.3s ease-out;
+}
+
+.ac-dancer .strike-a {
+  animation: ac-strike-a 0.34s ease-out;
+}
+
+.ac-dancer .strike-b {
+  animation: ac-strike-b 0.34s ease-out;
+}
+
+.ac-dancer .glad {
+  animation: ac-glad 0.5s ease-out;
+}
+
+@keyframes ac-step-a {
+  40% {
+    translate: -3% -2%;
+    rotate: -2deg;
+  }
+}
+
+@keyframes ac-step-b {
+  40% {
+    translate: 3% -2%;
+    rotate: 2deg;
+  }
+}
+
+@keyframes ac-strike-a {
+  0% {
+    translate: 0 -5%;
+  }
+  35% {
+    translate: 0 0;
+    scale: 1.03 0.96;
+  }
+}
+
+@keyframes ac-strike-b {
+  0% {
+    translate: 0 -5%;
+  }
+  35% {
+    translate: 0 0;
+    scale: 1.03 0.96;
+  }
+}
+
+@keyframes ac-glad {
+  0% {
+    scale: 1.02 0.95;
+  }
+  45% {
+    translate: 0 -4%;
+  }
 }
 
 .ac-ask {
@@ -514,10 +723,6 @@
   /* smaller for a long syllable, so that it stays inside */
   font-size: calc(var(--size) * min(0.36, 1.35 / var(--len, 2)));
   line-height: 1;
-  transition:
-    background-color 0.25s,
-    color 0.25s,
-    box-shadow 0.3s;
 }
 
 /* the cap at the top and the bottom */
@@ -866,6 +1071,56 @@
   gap: 10px 14px;
 }
 
+/* --- The fair, painted: the casetas and the sand at the foot, the
+   lanterns along the top in place of the awning --- */
+
+.ac.painted {
+  isolation: isolate;
+  background: var(--night);
+}
+
+.ac-fair,
+.ac-fair img {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ac-fair {
+  z-index: -1;
+}
+
+.ac-fair img {
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+
+.ac.painted .ac-awning {
+  height: 0;
+  background: none;
+}
+
+.ac.painted .ac-col {
+  padding-bottom: 20px;
+}
+
+/* what has no paper of its own, on a slip of the night */
+.ac.painted .ac-top h1 {
+  flex: none;
+  padding: 6px 16px 8px 14px;
+  border-radius: 12px;
+  background: var(--night);
+}
+
+.ac.painted .ac-top .ac-round {
+  background: var(--night);
+}
+
+.ac.painted .ac-rule {
+  margin-left: auto;
+}
+
 /* --- The skyline --- */
 
 .ac-skyline {
@@ -954,6 +1209,30 @@
       calc((100vw - 84px) / var(--n) - 6px),
       calc(100dvh * 0.13)
     );
+  }
+
+  .ac-dancer {
+    right: 10px;
+    bottom: 12px;
+    height: min(25dvh, 210px);
+  }
+
+  .ac-dancer.up {
+    height: min(19dvh, 160px);
+  }
+
+  .ac-dancer.up:is(.less, .least) {
+    height: min(13dvh, 110px);
+  }
+
+  .ac-pick {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .ac-pick button {
+    width: min(100%, 250px);
+    min-height: 52px;
   }
 
   /* the answer's card rises over the fair at the foot of the screen, so
@@ -1065,6 +1344,25 @@
     min-height: calc(var(--size) * 1.18 + 68px);
   }
 
+  .ac-dancer.up.least {
+    display: none;
+  }
+
+  .ac-rhythm {
+    height: 66px;
+    margin: 2px 0 6px;
+  }
+
+  .ac-pick {
+    gap: 7px;
+  }
+
+  .ac-pick button {
+    min-height: 46px;
+    padding: 5px 18px;
+    font-size: 23px;
+  }
+
   .ac-letters .c,
   .ac-letters .v {
     padding-top: 14px;
@@ -1151,8 +1449,20 @@
 @media (prefers-reduced-motion: reduce) {
   .ac-lantern.lit .body,
   .ac-lantern.wrong .body,
+  .ac-pick .wrong,
+  .ac-dancer > div,
   .ac-letters .v.marked::before,
   .ac-after {
     animation: none;
+  }
+
+  /* the beat is seen by its ring of light alone */
+  .ac-lantern.beat .body,
+  .ac-rhythm li.beat {
+    scale: 1;
+  }
+
+  .ac-dancer {
+    transition: none;
   }
 }

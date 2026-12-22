@@ -97,7 +97,7 @@ export default function Rastro() {
     setBefore(bank.best.rastro ?? 0)
     setBest('rastro', total)
     if (deals) points(deals)
-    played('rastro')
+    played('rastro', deals)
     blip('win')
     setPhase('over')
   }

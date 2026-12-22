@@ -232,7 +232,7 @@ function Run({
     if (phase !== 'over') return
     setBest('elola', right)
     if (right) points(right)
-    played('elola')
+    played('elola', right)
     const t = setTimeout(() => blip('win'), 500)
     return () => clearTimeout(t)
   }, [phase])
