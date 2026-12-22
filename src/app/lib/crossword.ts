@@ -186,9 +186,10 @@ export function build(
   for (let t = 0; t < tries; t++) {
     // Mostly the words needing practice, in a different order each try,
     // with a long word to start from
+    const n = most * 3
     const order = pool
-      .slice(0, 24)
-      .map((w, i) => ({ w, k: i / 24 + random() * 0.8 }))
+      .slice(0, n)
+      .map((w, i) => ({ w, k: i / n + random() * 0.8 }))
       .sort((a, b) => a.k - b.k)
       .map((x) => x.w)
     const longest = order.reduce((a, b) =>
@@ -241,4 +242,27 @@ function layout(g: Grid): Puzzle {
 export const squares = (e: Entry): Array<[number, number]> => {
   const [dr, dc] = step(e.dir)
   return [...e.answer].map((_, i) => [e.row + dr * i, e.col + dc * i])
+}
+
+// Which entry uncovers each black square, by «row,col»: the one that lies
+// nearest, so that the picture under the grid grows out from each word as
+// it is found (the entry with the fewest so far where two are as near)
+export function covers(p: Puzzle): Map<string, number> {
+  const out = new Map<string, number>()
+  const count = p.entries.map(() => 0)
+  p.cells.forEach((row, r) =>
+    row.forEach((letter, c) => {
+      if (letter) return
+      const away = p.entries.map((e) =>
+        Math.min(...squares(e).map(([a, b]) => Math.hypot(a - r, b - c))),
+      )
+      const near = Math.min(...away)
+      const i = away
+        .flatMap((d, n) => (d === near ? [n] : []))
+        .reduce((a, b) => (count[b] < count[a] ? b : a))
+      count[i]++
+      out.set(key(r, c), i)
+    }),
+  )
+  return out
 }

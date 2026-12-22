@@ -443,6 +443,10 @@ await test(
     for (let i = 0; i < 80 && !(await visible(page, '.d4-result')); i++)
       await page.getByRole('button', { name: 'En bokstav' }).click()
     await page.getByText('¡Resuelto!').waitFor()
+    // the whole picture is uncovered, and the squares can be had back
+    await page.waitForSelector('.d4-grid.whole')
+    await page.getByRole('button', { name: 'Vis kryssordet' }).click()
+    expect(!(await visible(page, '.d4-grid.whole')), 'the crossword again')
   },
   { learner: true },
 )
@@ -451,6 +455,9 @@ await test(
   'the crossword shows its answers when given up',
   async (page) => {
     await go(page, '#crucigrama')
+    await page.getByRole('button', { name: 'Lag et større kryssord' }).click()
+    await page.getByRole('button', { name: 'Lag et mindre' }).waitFor()
+    await page.keyboard.press('q')
     await page.getByRole('button', { name: 'Vis svarene' }).click()
     await page.getByText('Svarene').waitFor()
     await page.getByRole('button', { name: 'Et kryssord til' }).click()

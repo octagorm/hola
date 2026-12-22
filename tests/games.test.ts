@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { WORD, WORDS } from '../src/app/data/words'
 import { ANSWERS, daily, marks } from '../src/app/lib/wordle'
-import { build, squares } from '../src/app/lib/crossword'
+import { existsSync } from 'node:fs'
+import { POSTALES } from '../src/app/data/postales'
+import { build, covers, squares } from '../src/app/lib/crossword'
 import { isRight, ring } from '../src/app/lib/rosco'
 import { emptyBank, known, newCard } from '../src/app/lib/bank'
 import {
@@ -148,6 +150,20 @@ describe('the mini crossword', () => {
       squares(e).forEach(([r, c], i) =>
         expect(p!.cells[r][c]).toBe(e.answer[i]),
       )
+  })
+
+  it('has a word near it to uncover each black square, and a picture there', () => {
+    const p = build(WORDS.filter((w) => w.pos === 'n').slice(0, 90), {
+      random: seeded(5),
+      size: 9,
+      most: 13,
+    })!
+    expect(p.entries.length).toBeGreaterThan(8)
+    const m = covers(p)
+    expect(m.size).toBe(p.cells.flat().filter((x) => !x).length)
+    for (const i of m.values()) expect(p.entries[i]).toBeDefined()
+    for (const x of POSTALES)
+      expect(existsSync(`public/${x.img}.webp`), x.img).toBe(true)
   })
 
   it('numbers its clues from the top left', () => {
