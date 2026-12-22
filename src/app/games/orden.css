@@ -466,7 +466,7 @@
   border-bottom: 2px solid var(--ink);
 }
 
-.or-sheet span {
+.or-sheet span[lang] {
   flex: 1;
   display: flex;
   align-items: center;
@@ -486,7 +486,7 @@
   height: 20px;
 }
 
-.or-sheet .shown span {
+.or-sheet .shown span[lang] {
   font-weight: 400;
   font-style: italic;
   color: var(--ink-2);

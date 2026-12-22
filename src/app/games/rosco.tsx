@@ -53,7 +53,7 @@ export default function Rosco() {
   const enough = round.clues.length >= LEAST && clueCount(bank) >= NEEDS.rosco
 
   return (
-    <div className="r6">
+    <div className={`r6 ${PICTURES.has(PLATO) ? 'painted' : ''}`}>
       {PICTURES.has(PLATO) && (
         <picture className="r6-set" aria-hidden="true">
           <source media="(min-width: 700px)" srcSet={`/${wide(PLATO)}.webp`} />

@@ -450,7 +450,8 @@ function Board({
         </>
       )}
 
-      <div className="g5-keys" aria-label="Tastatur">
+      {/* (gone once the word is found, so that the village is seen) */}
+      <div className="g5-keys" aria-label="Tastatur" hidden={over && ended}>
         {KEY_ROWS.map((row, i) => (
           <div key={i}>
             {i === 2 && (

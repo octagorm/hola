@@ -52,6 +52,15 @@
   height: 100%;
 }
 
+/* (both behind the cards, so that these stay as light as they were) */
+.eo {
+  isolation: isolate;
+}
+
+.eo-room {
+  z-index: -2;
+}
+
 .eo-room img {
   object-fit: cover;
   object-position: 50% 100%;
@@ -59,6 +68,7 @@
 
 .eo-dusk {
   position: fixed;
+  z-index: -1;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
@@ -790,6 +800,12 @@
   from {
     transform: scale(1.25);
   }
+}
+
+.eo.painted .eo-top h1 {
+  padding: 7px 16px 8px 14px;
+  border-radius: 12px;
+  background: var(--paper);
 }
 
 /* On the painted table, lines and lone text on slips of paper */

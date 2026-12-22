@@ -439,6 +439,11 @@
     opacity 0.15s;
 }
 
+/* (a broad letter, so that it stays within its block) */
+.lt-block.broad {
+  font-size: 23px;
+}
+
 .lt-block.red {
   color: var(--red);
 }
@@ -591,6 +596,19 @@
 .lt-sheet .lt-link,
 .lt-proof .lt-link {
   color: var(--ink);
+}
+
+/* In the painted shop, what has no paper of its own stands on ink */
+.lt.painted .lt-top h1 {
+  padding: 7px 14px 8px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+
+.lt.painted .lt-done .lt-link {
+  padding: 5px 14px 6px;
+  border-radius: 4px;
+  background: var(--ink);
 }
 
 /* The round's sheet as it fills */
@@ -825,6 +843,10 @@
     padding-top: 8px;
   }
 
+  .lt-block.broad {
+    font-size: 40px;
+  }
+
   .lt-asks {
     margin-top: 24px;
     gap: 18px;
@@ -841,6 +863,19 @@
 }
 
 @media (max-width: 600px) {
+  .lt.painted .lt-top {
+    gap: 8px;
+  }
+
+  .lt.painted .lt-top h1 {
+    padding: 5px 11px 6px;
+    font-size: 27px;
+  }
+
+  .lt.painted .lt-top h1 small {
+    font-size: 9.5px;
+  }
+
   .lt-end h2 {
     font-size: 34px;
   }
@@ -879,6 +914,10 @@
 
   .lt-block {
     font-size: 24px;
+  }
+
+  .lt-block.broad {
+    font-size: 20px;
   }
 
   .lt-line button {

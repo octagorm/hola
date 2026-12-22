@@ -499,8 +499,8 @@ const STONES = [
 ]
 // Stars, as the light goes: where, and how big
 const STARS = [
-  [430, 112, 1],
-  [556, 150, 0.8],
+  [430, 84, 1],
+  [566, 186, 0.8],
   [362, 140, 0.7],
   [252, 100, 0.9],
   [590, 86, 0.7],

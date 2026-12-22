@@ -673,6 +673,41 @@
   text-underline-offset: 3px;
 }
 
+/* On the painted studio, the title under the lamps and the way out on the
+   floor each stand on a slip of paper */
+.r6.painted .r6-top h1 {
+  padding: 5px 16px 7px;
+  border-radius: 12px;
+  background: var(--egg);
+}
+
+.r6.painted .r6-stop .r6-link {
+  padding: 4px 14px 5px;
+  border-radius: 999px;
+  background: var(--egg);
+}
+
+@media (max-width: 600px) {
+  .r6.painted .r6-top {
+    gap: 8px;
+  }
+
+  .r6.painted .r6-top h1 {
+    padding: 3px 12px 5px;
+    font-size: 25px;
+    white-space: nowrap;
+  }
+
+  .r6.painted .r6-top h1 small {
+    margin-top: 2px;
+    font-size: 9px;
+  }
+
+  .r6.painted .r6-stop {
+    margin-top: 8px;
+  }
+}
+
 /* --- Cards --- */
 
 .r6-card {

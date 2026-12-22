@@ -68,7 +68,7 @@ export default function Letras() {
   const back = useBack('letras')
   const [game, setGame] = useState(0)
   return (
-    <div className="lt">
+    <div className={`lt ${PICTURES.has(IMPRENTA) ? 'painted' : ''}`}>
       {PICTURES.has(IMPRENTA) && (
         <picture className="lt-shop" aria-hidden="true">
           <source
@@ -388,7 +388,7 @@ function Game({ back, onAgain }: { back: string; onAgain: () => void }) {
             <button
               key={i}
               type="button"
-              className={`lt-block ${askOf(ch) === 'v' ? 'red' : ''} ${used ? 'used' : ''}`}
+              className={`lt-block ${/[MW]/.test(ch) ? 'broad' : ''} ${askOf(ch) === 'v' ? 'red' : ''} ${used ? 'used' : ''}`}
               aria-label={used ? `${ch}, satt` : ch}
               aria-pressed={used}
               disabled={drawing || !!shown}
