@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
+import { DESERT, DIA, OCASO } from '../data/fondos'
+import { PICTURES } from '../data/pictures'
 import { article, meaning } from '../data/words'
 import {
   MISSES,
@@ -31,8 +33,8 @@ import type { Word } from '../data/words'
 import type { Ledge } from '../lib/reloj'
 import './reloj.css'
 
-// El reloj blando: hangman in an empty desert, drawn as a poster of the
-// 1930s. A pocket watch stands on the edge of a block of stone; each
+// El reloj blando: hangman in an empty desert, a poster of the 1930s,
+// painted by day and at dusk, with the rest drawn over it. A pocket watch stands on the edge of a block of stone; each
 // letter not in the word makes it melt further over the edge, while the
 // sun sinks and the shadows grow long. At the seventh it has run down the
 // stone and the word is lost; found in time, the watch springs back firm
@@ -497,8 +499,8 @@ const STONES = [
 ]
 // Stars, as the light goes: where, and how big
 const STARS = [
-  [430, 112, 1],
-  [556, 150, 0.8],
+  [430, 84, 1],
+  [566, 186, 0.8],
   [362, 140, 0.7],
   [252, 100, 0.9],
   [590, 86, 0.7],
@@ -756,6 +758,9 @@ function Scene({
         aria-label={label}
       >
         <defs>
+          <clipPath id="rb-sky">
+            <rect x="-300" y="-600" width="1200" height={600 + HORIZON} />
+          </clipPath>
           {/* The block's top and face, where the watch throws its shadow */}
           <clipPath id="rb-stone">
             <polygon
@@ -771,31 +776,15 @@ function Scene({
           </clipPath>
         </defs>
 
-        {/* The sky, in flat bands */}
-        <rect x="-300" y="-600" width="1200" height="770" fill={c.skyTop} />
-        <rect
-          x="-300"
-          y="160"
-          width="1200"
-          height="90"
-          fill={mix(c.skyTop, c.skyMid, 0.5)}
-        />
-        <rect x="-300" y="245" width="1200" height="75" fill={c.skyMid} />
-        <rect
-          x="-300"
-          y="315"
-          width="1200"
-          height="65"
-          fill={mix(c.skyMid, c.skyLow, 0.5)}
-        />
-        <rect x="-300" y="375" width="1200" height="60" fill={c.skyLow} />
-        <path
-          d="M452 330h70M500 344h56M24 348h52M470 398h88M150 404h30M40 270h46M520 262h40"
-          stroke={mix(c.skyLow, '#ffffff', 0.35)}
-          strokeWidth="3"
-          strokeLinecap="round"
-          opacity=".7"
-        />
+        {/* The sky, in flat bands, or painted, by day and at dusk */}
+        {PAINTED ? (
+          <>
+            <Desert name={DIA} />
+            <Desert name={OCASO} opacity={t} />
+          </>
+        ) : (
+          <Sky c={c} />
+        )}
 
         {/* Stars and the moon, as the light goes */}
         <g fill="#fff6dc" opacity={smooth(0.6, 1, t)}>
@@ -810,62 +799,19 @@ function Scene({
         />
 
         {/* The sun, with its rings */}
-        <g transform={`translate(${sun[0]} ${sun[1]})`}>
-          <circle
-            r={78 + 14 * t}
-            fill={mix(c.skyLow, c.halo, 0.45)}
-            opacity=".55"
-          />
-          <circle r={52 + 10 * t} fill={c.halo} opacity=".8" />
-          <circle r={30 + 8 * t} fill={c.sun} />
+        <g clipPath="url(#rb-sky)">
+          <g transform={`translate(${sun[0]} ${sun[1]})`}>
+            <circle
+              r={78 + 14 * t}
+              fill={mix(c.skyLow, c.halo, 0.45)}
+              opacity=".55"
+            />
+            <circle r={52 + 10 * t} fill={c.halo} opacity=".8" />
+            <circle r={30 + 8 * t} fill={c.sun} />
+          </g>
         </g>
 
-        {/* Clouds of cut paper */}
-        <g fill={c.cloudShade} transform="translate(0 5)">
-          <Cloud />
-        </g>
-        <g fill={c.cloud}>
-          <Cloud />
-        </g>
-        <rect
-          x="-40"
-          y="338"
-          width="250"
-          height="8"
-          rx="4"
-          fill={c.cloud}
-          opacity=".9"
-        />
-        <rect
-          x="30"
-          y="352"
-          width="140"
-          height="6"
-          rx="3"
-          fill={c.cloud}
-          opacity=".75"
-        />
-
-        {/* The ground: far mesas, and sand to the edge */}
-        <path d="M520 420 530 412H646L652 420Z" fill={c.mesaFar} />
-        <path d="M-70 420-56 410H40L54 420Z" fill={c.mesaFar} />
-        <path d="M446 420 462 404H560L574 420Z" fill={c.mesa} />
-        <rect x="-300" y={HORIZON} width="1200" height="900" fill={c.sandFar} />
-        <path
-          d="M-300 444C-100 439 100 450 300 443S600 438 900 445V1300H-300Z"
-          fill={c.sand}
-        />
-        <path
-          d="M-300 700C-50 690 250 712 520 696S800 701 900 698V1300H-300Z"
-          fill={c.sandNear}
-        />
-        <path
-          d="M58 470h74M452 462h110M478 560h52M84 640h110M300 750h150M498 776h66M28 520h40M560 520h30M150 728h60M226 470h40"
-          stroke={c.streak}
-          strokeWidth="3"
-          strokeLinecap="round"
-          opacity=".8"
-        />
+        {!PAINTED && <Land c={c} />}
 
         {/* Shadows, long as the sun sinks */}
         <g fill={c.shadow} opacity=".5">
@@ -1079,6 +1025,109 @@ const INK = '#2e2340'
 
 // A drop, hanging from its top
 const DROP = 'M0 -2C2.6 2 6 5.5 6 9A6 6 0 0 1 -6 9C-6 5.5 -2.6 2 0 -2Z'
+
+// The desert painted, set so that its horizon is the drawing's
+const PAINTED = PICTURES.has(DIA) && PICTURES.has(OCASO)
+
+function Desert({ name, opacity = 1 }: { name: string; opacity?: number }) {
+  return (
+    <image
+      href={`/${name}.webp`}
+      x={DESERT.x}
+      y={DESERT.y}
+      width={DESERT.w}
+      height={DESERT.h}
+      preserveAspectRatio="none"
+      opacity={opacity}
+    />
+  )
+}
+
+// And drawn, until it is painted: the sky in bands
+function Sky({ c }: { c: ReturnType<typeof paletteAt> }) {
+  return (
+    <>
+      <rect x="-300" y="-600" width="1200" height="770" fill={c.skyTop} />
+      <rect
+        x="-300"
+        y="160"
+        width="1200"
+        height="90"
+        fill={mix(c.skyTop, c.skyMid, 0.5)}
+      />
+      <rect x="-300" y="245" width="1200" height="75" fill={c.skyMid} />
+      <rect
+        x="-300"
+        y="315"
+        width="1200"
+        height="65"
+        fill={mix(c.skyMid, c.skyLow, 0.5)}
+      />
+      <rect x="-300" y="375" width="1200" height="60" fill={c.skyLow} />
+      <path
+        d="M452 330h70M500 344h56M24 348h52M470 398h88M150 404h30M40 270h46M520 262h40"
+        stroke={mix(c.skyLow, '#ffffff', 0.35)}
+        strokeWidth="3"
+        strokeLinecap="round"
+        opacity=".7"
+      />
+    </>
+  )
+}
+
+// and the clouds, the mesas and the sand
+function Land({ c }: { c: ReturnType<typeof paletteAt> }) {
+  return (
+    <>
+      {/* Clouds of cut paper */}
+      <g fill={c.cloudShade} transform="translate(0 5)">
+        <Cloud />
+      </g>
+      <g fill={c.cloud}>
+        <Cloud />
+      </g>
+      <rect
+        x="-40"
+        y="338"
+        width="250"
+        height="8"
+        rx="4"
+        fill={c.cloud}
+        opacity=".9"
+      />
+      <rect
+        x="30"
+        y="352"
+        width="140"
+        height="6"
+        rx="3"
+        fill={c.cloud}
+        opacity=".75"
+      />
+
+      {/* The ground: far mesas, and sand to the edge */}
+      <path d="M520 420 530 412H646L652 420Z" fill={c.mesaFar} />
+      <path d="M-70 420-56 410H40L54 420Z" fill={c.mesaFar} />
+      <path d="M446 420 462 404H560L574 420Z" fill={c.mesa} />
+      <rect x="-300" y={HORIZON} width="1200" height="900" fill={c.sandFar} />
+      <path
+        d="M-300 444C-100 439 100 450 300 443S600 438 900 445V1300H-300Z"
+        fill={c.sand}
+      />
+      <path
+        d="M-300 700C-50 690 250 712 520 696S800 701 900 698V1300H-300Z"
+        fill={c.sandNear}
+      />
+      <path
+        d="M58 470h74M452 462h110M478 560h52M84 640h110M300 750h150M498 776h66M28 520h40M560 520h30M150 728h60M226 470h40"
+        stroke={c.streak}
+        strokeWidth="3"
+        strokeLinecap="round"
+        opacity=".8"
+      />
+    </>
+  )
+}
 
 function Cloud() {
   return (

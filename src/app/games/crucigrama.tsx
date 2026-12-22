@@ -8,12 +8,16 @@ import {
 } from 'lucide-react'
 import { WORDS, article, isClue, meaning } from '../data/words'
 import { due } from '../lib/bank'
-import { build, squares } from '../lib/crossword'
+import { PICTURES } from '../data/pictures'
+import { POSTALES } from '../data/postales'
+import { build, covers, squares } from '../lib/crossword'
 import { blip } from '../lib/sound'
+import { say } from '../lib/speech'
 import { useStore } from '../lib/store'
 import { NEEDS, clueCount } from '../lib/today'
 import { TodayNext, useBack } from '../daily'
-import { Es, KEY_ROWS, LinkIcon, Speak, useFont, useLetterKeys } from '../ui'
+import { Es, KEY_ROWS, Speak, useFont, useLetterKeys } from '../ui'
+import type { Postal } from '../data/postales'
 import type { Bank } from '../lib/bank'
 import type { Dir, Entry, Puzzle } from '../lib/crossword'
 import './crucigrama.css'
@@ -21,23 +25,54 @@ import './crucigrama.css'
 // Mini crucigrama: a small crossword of the words met, those whose saying
 // has faded most. The clues are their meanings in Norwegian, so filling it
 // in is saying the Spanish (decir). A cream grid on a dusky rose evening,
-// as a travel poster, like its tile.
+// as a travel poster, like its tile. Under the squares lies one of Hola's
+// paintings (data/postales.ts): each word found uncovers the part of it
+// around the word, and the last one the whole picture.
 
 const FONTS =
   'https://fonts.googleapis.com/css2?family=Federo&family=Jost:wght@400;500;600&display=swap'
 
-const make = (bank: Bank): Puzzle | null => {
+// The small one is a few minutes; the large one a sit-down
+type Size = 'small' | 'large'
+const SIZES = {
+  small: {},
+  large: { size: 9, most: 13, tries: 60 },
+} as const
+
+const make = (bank: Bank, size: Size = 'small'): Puzzle | null => {
   const words = due(bank, Date.now(), WORDS, 'decir')
     .map((d) => d.w)
     .filter(isClue)
-  return words.length >= NEEDS.crucigrama ? build(words) : null
+  return words.length >= NEEDS.crucigrama ? build(words, SIZES[size]) : null
+}
+
+// The picture for a crossword: any but those of the last few
+const lately: Array<string> = []
+const postal = (): Postal | null => {
+  const all = POSTALES.filter((x) => PICTURES.has(x.img))
+  const fresh = all.filter((x) => !lately.includes(x.img))
+  const pick = fresh.at(Math.floor(Math.random() * fresh.length))
+  if (!pick) return null
+  lately.push(pick.img)
+  if (lately.length > 8) lately.shift()
+  return pick
 }
 
 export default function Crucigrama() {
   useFont(FONTS)
   const { bank } = useStore()
   const back = useBack('crucigrama')
-  const [round, setRound] = useState(() => ({ n: 0, p: make(bank) }))
+  const [round, setRound] = useState<{
+    n: number
+    size: Size
+    p: Puzzle | null
+    picture: Postal | null
+  }>(() => ({
+    n: 0,
+    size: 'small',
+    p: make(bank),
+    picture: postal(),
+  }))
 
   return (
     <div className="d4">
@@ -47,7 +82,16 @@ export default function Crucigrama() {
             key={round.n}
             p={round.p}
             back={back}
-            onAgain={() => setRound((r) => ({ n: r.n + 1, p: make(bank) }))}
+            size={round.size}
+            picture={round.picture}
+            onAgain={(size) =>
+              setRound((r) => ({
+                n: r.n + 1,
+                size,
+                p: make(bank, size),
+                picture: postal(),
+              }))
+            }
           />
         ) : (
           <TooFew back={back} />
@@ -113,13 +157,17 @@ const clock = (ms: number) => {
 function Board({
   p,
   back,
+  size,
+  picture,
   onAgain,
 }: {
   p: Puzzle
   back: string
-  onAgain: () => void
+  size: Size
+  picture: Postal | null
+  onAgain: (size: Size) => void
 }) {
-  const { record, played, points } = useStore()
+  const { record, played, points, settings } = useStore()
   const entries = p.entries
   // The entries each square is part of, across and down
   const byCell = useMemo(() => {
@@ -132,6 +180,7 @@ function Board({
     })
     return m
   }, [entries])
+  const cover = useMemo(() => covers(p), [p])
   const order = useMemo(
     () => [
       ...entries.flatMap((e, i) => (e.dir === 'a' ? [i] : [])),
@@ -154,6 +203,8 @@ function Board({
   const [start] = useState(() => Date.now())
   const [end, setEnd] = useState<number | null>(null)
   const [gaveUp, setGaveUp] = useState(false)
+  // The crossword laid over the finished picture again, to look at
+  const [over, setOver] = useState(false)
   const [tick, setTick] = useState(() => Date.now())
 
   useEffect(() => {
@@ -206,7 +257,13 @@ function Board({
 
   // The letters filled in checked: entries now full and right are solved,
   // and the one being written, if full and wrong, is wrong
-  const check = (f: Record<string, string>, typed: string, writing: number) => {
+  // (`helped` is the entry a letter was just given in)
+  const check = (
+    f: Record<string, string>,
+    typed: string,
+    writing: number,
+    helped = -1,
+  ) => {
     let got = solved
     for (const i of Object.values(byCell.get(typed) ?? {})) {
       if (got.includes(i)) continue
@@ -217,7 +274,12 @@ function Board({
       if (word.length < x.answer.length) continue
       if (word === x.answer) {
         got = [...got, i]
-        const weight = hinted.includes(i) ? 0.3 : missed.includes(i) ? 0.5 : 0.9
+        const weight =
+          hinted.includes(i) || i === helped
+            ? 0.3
+            : missed.includes(i)
+              ? 0.5
+              : 0.9
         record(x.word.id, true, weight, 'decir')
       } else if (i === writing) {
         setShake(i)
@@ -230,6 +292,8 @@ function Board({
     }
     if (got === solved) return null
     setSolved(got)
+    const last = got.at(-1)
+    if (settings.autoplay && last !== undefined) void say(entries[last].word.es)
     if (got.length === entries.length) finish(got, false)
     else blip('right')
     return got
@@ -289,7 +353,7 @@ function Board({
     setFill(f)
     setShown([...shown, k])
     if (!hinted.includes(cur)) setHinted([...hinted, cur])
-    const got = check(f, k, -1)
+    const got = check(f, k, -1, cur)
     if (got?.includes(cur)) {
       const next = nextOpen(cur, got)
       if (next !== null) select(next, f)
@@ -383,6 +447,9 @@ function Board({
   const numbers = new Map(entries.map((x) => [cellKey(x.row, x.col), x.n]))
   const time = clock((end ?? tick) - start)
   const done = end !== null
+  // The whole picture, once every word is found
+  const whole = done && !gaveUp && picture !== null
+  const begun = Object.values(fill).some(Boolean)
 
   return (
     <>
@@ -390,7 +457,7 @@ function Board({
       <div className="d4-play">
         <div className="d4-left">
           <div
-            className="d4-grid"
+            className={`d4-grid ${whole && !over ? 'whole' : ''}`}
             style={{
               gridTemplateColumns: `repeat(${p.cols}, minmax(0, 1fr))`,
               ['--c' as string]: p.cols,
@@ -399,10 +466,26 @@ function Board({
             role="grid"
             aria-label={`Kryssord, ${p.rows} ganger ${p.cols}`}
           >
+            {picture && (
+              <img
+                className="paint"
+                src={`/${picture.img}.webp`}
+                alt=""
+                style={{ objectPosition: `${picture.x ?? 50}% 50%` }}
+              />
+            )}
             {p.cells.flatMap((row, r) =>
               row.map((letter, c) => {
                 const k = cellKey(r, c)
-                if (!letter) return <span key={k} className="k" />
+                const wait = { ['--i' as string]: r + c }
+                if (!letter)
+                  return (
+                    <span
+                      key={k}
+                      className={`k ${picture && solved.includes(cover.get(k) ?? -1) ? 'open' : ''}`}
+                      style={wait}
+                    />
+                  )
                 const ids = Object.values(byCell.get(k) ?? {})
                 const ok = ids.some((i) => solved.includes(i))
                 const cls = [
@@ -420,6 +503,7 @@ function Board({
                     key={k}
                     type="button"
                     className={cls}
+                    style={wait}
                     onClick={() => tap(r, c)}
                     aria-label={`Rute ${r + 1}, ${c + 1}${fill[k] ? `: ${fill[k]}` : ''}`}
                   >
@@ -430,6 +514,21 @@ function Board({
               }),
             )}
           </div>
+          {whole && (
+            <div className="d4-postal">
+              <p>
+                <b lang="es">{picture.es}</b>
+                {picture.no}
+              </p>
+              <button
+                type="button"
+                className="d4-link"
+                onClick={() => setOver(!over)}
+              >
+                {over ? 'Vis bildet' : 'Vis kryssordet'}
+              </button>
+            </div>
+          )}
           {!done && <Keys onKey={onKey} onHint={hint} />}
         </div>
 
@@ -440,6 +539,7 @@ function Board({
               solved={solved}
               gaveUp={gaveUp}
               time={time}
+              size={size}
               onAgain={onAgain}
             />
           ) : (
@@ -476,11 +576,25 @@ function Board({
                 ))}
               </div>
               <p className="d4-help">
-                Skriv på spansk, uten aksenter. Trykk på en rute to ganger for å
-                snu retningen, og på <b>?</b> for en bokstav.{' '}
-                <button type="button" className="d4-link" onClick={giveUp}>
-                  Vis svarene
-                </button>
+                Hvert ord avdekker en bit av bildet. Trykk på en rute to ganger
+                for å snu retningen, og på <b>?</b> for en bokstav.{' '}
+                {begun ? (
+                  <button type="button" className="d4-link" onClick={giveUp}>
+                    Vis svarene
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="d4-link"
+                    onClick={() =>
+                      onAgain(size === 'small' ? 'large' : 'small')
+                    }
+                  >
+                    {size === 'small'
+                      ? 'Lag et større kryssord'
+                      : 'Lag et mindre kryssord'}
+                  </button>
+                )}
               </p>
             </>
           )}
@@ -523,10 +637,6 @@ function Clue({
             </em>
           )}
         </span>
-        <i>
-          <LinkIcon link="decir" color="var(--plum)" />å skrive ordet øver
-          recordar
-        </i>
       </div>
       <button type="button" onClick={onNext} aria-label="Neste ledetråd">
         <ChevronRight />
@@ -587,13 +697,15 @@ function Result({
   solved,
   gaveUp,
   time,
+  size,
   onAgain,
 }: {
   p: Puzzle
   solved: Array<number>
   gaveUp: boolean
   time: string
-  onAgain: () => void
+  size: Size
+  onAgain: (size: Size) => void
 }) {
   return (
     <section className="d4-glass d4-card d4-result">
@@ -621,8 +733,19 @@ function Result({
       </ul>
       <div className="acts">
         <TodayNext page="crucigrama" className="d4-btn" />
-        <button type="button" className="d4-btn ghost" onClick={onAgain}>
+        <button
+          type="button"
+          className="d4-btn ghost"
+          onClick={() => onAgain(size)}
+        >
           Et kryssord til
+        </button>
+        <button
+          type="button"
+          className="d4-btn ghost"
+          onClick={() => onAgain(size === 'small' ? 'large' : 'small')}
+        >
+          {size === 'small' ? 'Et større' : 'Et mindre'}
         </button>
         <a className="d4-link" href="#">
           Til forsiden

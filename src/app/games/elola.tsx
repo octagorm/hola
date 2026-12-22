@@ -1,7 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Flame } from 'lucide-react'
+import { TABERNA, wide } from '../data/fondos'
+import { PICTURES } from '../data/pictures'
 import { gloss } from '../data/words'
-import { LEAST, RUN, articleOf, deal, nounsMet, ruleOf } from '../lib/elola'
+import {
+  LEAST,
+  ROW,
+  RUN,
+  articleOf,
+  deal,
+  nounsMet,
+  ruleOf,
+  waxed,
+} from '../lib/elola'
 import { blip } from '../lib/sound'
 import { say } from '../lib/speech'
 import { useStore } from '../lib/store'
@@ -13,11 +24,12 @@ import type { Article } from '../lib/elola'
 import './elola.css'
 
 // ¿El o la?: the article of each noun met, el or la, before the candle
-// burns down. The Spanish deck as hand-coloured woodcut on a green card
-// table: the nouns come as cards of oros, el is the pile of bastos (el
+// burns down. The Spanish deck as hand-coloured woodcut on the table of a
+// tavern, which darkens as the candle burns: the nouns come as cards of oros, el is the pile of bastos (el
 // basto) on the left and la the pile of copas (la copa) on the right. A
 // wrong answer turns the card over to show the article and the rule, and
-// the candle waits while it is read.
+// the candle waits while it is read. Every fifth right in a row gives the
+// candle a little wax back.
 
 const FONTS =
   'https://fonts.googleapis.com/css2?family=Rye&family=Gloock&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&display=swap'
@@ -31,6 +43,8 @@ const SWIPE = 70
 const RIGHT = 0.3
 const WRONG = 0.6
 
+const PAINTED = PICTURES.has(TABERNA) && PICTURES.has(wide(TABERNA))
+
 type Phase = 'ready' | 'play' | 'over'
 
 export default function ElOLa() {
@@ -40,7 +54,16 @@ export default function ElOLa() {
   const [runs, setRuns] = useState(0)
   const enough = nounsMet(bank) >= LEAST
   return (
-    <div className="eo">
+    <div className={`eo ${PAINTED ? 'painted' : ''}`}>
+      {PAINTED && (
+        <picture className="eo-room" aria-hidden="true">
+          <source
+            media="(min-width: 700px)"
+            srcSet={`/${wide(TABERNA)}.webp`}
+          />
+          <img src={`/${TABERNA}.webp`} alt="" />
+        </picture>
+      )}
       <div className="eo-col">
         {enough ? (
           <Run
@@ -126,6 +149,7 @@ const NO_RULE =
 // The candle burns while `on`: the share of the run left is written to
 // the element's --left each frame, and `done` is called when it is gone.
 // Time with the page hidden does not count.
+// `wax` gives a row of right answers its time back.
 function useBurn(
   on: boolean,
   el: RefObject<HTMLElement | null>,
@@ -159,6 +183,9 @@ function useBurn(
       document.removeEventListener('visibilitychange', onShow)
     }
   }, [on, el])
+  return (row: number) => {
+    spent.current = waxed(spent.current, row)
+  }
 }
 
 interface Leaving {
@@ -190,10 +217,14 @@ function Run({
   const [leaving, setLeaving] = useState<Leaving | null>(null)
   const [dx, setDx] = useState(0)
   const drag = useRef<number | null>(null)
-  const candle = useRef<HTMLDivElement>(null)
+  const room = useRef<HTMLDivElement>(null)
   const fine = useMedia('(hover: hover) and (pointer: fine)')
 
-  useBurn(phase === 'play' && !turned, candle, () => setPhase('over'))
+  // Right answers in a row, the most of the run
+  const [row, setRow] = useState(0)
+  const [longest, setLongest] = useState(0)
+
+  const wax = useBurn(phase === 'play' && !turned, room, () => setPhase('over'))
 
   // The run's end: its score kept, once (on the change of phase alone, so
   // the score is the one it ended with)
@@ -230,6 +261,10 @@ function Run({
       blip('right')
       if (settings.autoplay) void say(w.es)
       setRight((n) => n + 1)
+      setRow(row + 1)
+      setLongest(Math.max(longest, row + 1))
+      wax(row + 1)
+      if ((row + 1) % ROW === 0) setTimeout(() => blip('win'), 160)
       setWon((x) => ({ ...x, [said]: x[said] + 1 }))
       setLeaving({ w, to: said, n: at })
       onward()
@@ -238,6 +273,7 @@ function Run({
       void say(w.es)
       setMissed((m) => (m.includes(w) ? m : [...m, w]))
       setTurned(true)
+      setRow(0)
     }
   }
 
@@ -296,14 +332,15 @@ function Run({
     return (
       <>
         <Top back={back} />
-        <Result right={right} missed={missed} onAgain={onAgain} />
+        <Result right={right} row={longest} missed={missed} onAgain={onAgain} />
       </>
     )
 
   return (
     <>
       <Top back={back} score={phase === 'play' ? right : undefined} />
-      <div className="eo-play">
+      <div className="eo-play" ref={room}>
+        <i className="eo-dusk" aria-hidden="true" />
         <div className="eo-table">
           <Deck />
           <div className="eo-spot">
@@ -364,7 +401,14 @@ function Run({
               </>
             )}
           </div>
-          <Candle el={candle} lit={phase === 'play'} />
+          <div className="eo-light">
+            {phase === 'play' && row >= ROW && row % ROW === 0 && (
+              <span key={row} className="eo-wax" aria-hidden="true">
+                +3 s
+              </span>
+            )}
+            <Candle lit={phase === 'play'} />
+          </div>
         </div>
 
         {turned && w ? (
@@ -414,15 +458,21 @@ function Run({
           </div>
         )}
         <p className="eo-hint">
-          {phase !== 'play'
-            ? fine
-              ? 'Svar med bunkene, eller med piltastene ← →.'
-              : 'Svar med bunkene, eller sveip kortet til siden.'
-            : turned
-              ? ' '
-              : fine
-                ? '← el · la →'
-                : 'Trykk, eller sveip kortet'}
+          {phase !== 'play' ? (
+            fine ? (
+              'Svar med bunkene, eller med piltastene ← →.'
+            ) : (
+              'Svar med bunkene, eller sveip kortet til siden.'
+            )
+          ) : turned ? (
+            ''
+          ) : row >= 3 ? (
+            <b key={row}>{row} på rad</b>
+          ) : fine ? (
+            '← el · la →'
+          ) : (
+            'Trykk, eller sveip kortet'
+          )}
         </p>
       </div>
     </>
@@ -467,10 +517,12 @@ function Back({ w, hidden }: { w: Word; hidden: boolean }) {
 
 function Result({
   right,
+  row,
   missed,
   onAgain,
 }: {
   right: number
+  row: number
   missed: Array<Word>
   onAgain: () => void
 }) {
@@ -486,7 +538,8 @@ function Result({
       <p>
         {right >= best
           ? 'Din beste runde hittil.'
-          : `Din beste runde: ${best} riktige.`}
+          : `Din beste runde: ${best} riktige.`}{' '}
+        {row >= ROW && `På det meste ${row} på rad.`}
       </p>
       {missed.length > 0 && (
         <>
@@ -703,20 +756,11 @@ function Deck() {
 
 // A candle in a brass stick, burnt down as far as --left says; out, with
 // a wisp of smoke, at the end
-function Candle({
-  el,
-  lit,
-  out = false,
-}: {
-  el?: RefObject<HTMLDivElement | null>
-  lit: boolean
-  out?: boolean
-}) {
+function Candle({ lit, out = false }: { lit: boolean; out?: boolean }) {
   return (
     <div
-      ref={el}
       className={`eo-candle ${lit ? 'lit' : ''} ${out ? 'out' : ''}`}
-      style={{ ['--left' as string]: out ? 0 : 1 }}
+      style={out ? { ['--left' as string]: 0 } : undefined}
       aria-hidden="true"
     >
       <div className="wax">

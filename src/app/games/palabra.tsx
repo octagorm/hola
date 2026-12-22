@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ChartColumn, Delete, X } from 'lucide-react'
-import { WORD, gloss } from '../data/words'
+import { ArrowLeft, ChartColumn, Delete, Lightbulb, X } from 'lucide-react'
+import { FIESTA, NOCHE, wide } from '../data/fondos'
+import { PICTURES } from '../data/pictures'
+import { WORD, gloss, meaning } from '../data/words'
 import { dayKey } from '../lib/bank'
 import { blip } from '../lib/sound'
 import { say } from '../lib/speech'
@@ -26,6 +28,11 @@ import './palabra.css'
 // letter in the word elsewhere, slate a letter not in it. The day's word is
 // one of the words met, once there are enough of them; after it, more
 // words can be played for practice.
+//
+// Behind it a fishing village sleeps by its harbour. Each letter that finds
+// its place lights a fifth of its lanterns and windows, and the word found
+// is its fiesta, with fireworks. Who is stuck after a few guesses may ask
+// what the word means.
 
 const FONTS =
   'https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&display=swap'
@@ -38,6 +45,8 @@ interface Saved {
   day: string
   id: string
   guesses: Array<string>
+  // The meaning was asked for
+  hint?: boolean
 }
 
 function loadSaved(): Saved | null {
@@ -55,6 +64,9 @@ function save(s: Saved) {
     // the round is not kept, no more
   }
 }
+
+// The guesses used before the meaning may be asked for
+const HINT_AFTER = 3
 
 export default function Palabra() {
   useFont(FONTS)
@@ -77,20 +89,13 @@ export default function Palabra() {
     }),
   )
   const [stats, setStats] = useState(false)
+  // How much of the village is lit, 0 to 1, and whether it is its fiesta
+  const [light, setLight] = useState(0)
   const met = Object.keys(bank.cards).length
 
   return (
     <div className="g5">
-      <div className="g5-sky" aria-hidden="true">
-        <i className="moon" />
-        <i className="star s1" />
-        <i className="star s2" />
-        <i className="star s3" />
-        <i className="star s4" />
-        <i className="star s5" />
-        <i className="land" />
-        <i className="sea" />
-      </div>
+      <Village light={light} />
       <div className="g5-col">
         <header className="g5-top">
           <a className="g5-round" href={back} aria-label="Tilbake">
@@ -122,6 +127,8 @@ export default function Palabra() {
             w={round.w}
             daily={round.daily}
             start={round.daily ? today.guesses : []}
+            asked={round.daily && !!today.hint}
+            onLight={setLight}
             onAgain={() =>
               setRound((r) => ({
                 w: practice(bank, Date.now()),
@@ -136,15 +143,88 @@ export default function Palabra() {
   )
 }
 
+// The village asleep, and over it the same village lit for its fiesta, as
+// far as the word is found; with fireworks once it is
+const PAINTED = [NOCHE, FIESTA].every(
+  (n) => PICTURES.has(n) && PICTURES.has(wide(n)),
+)
+
+function Village({ light }: { light: number }) {
+  if (!PAINTED)
+    return (
+      <div className="g5-sky" aria-hidden="true">
+        <i className="moon" />
+        <i className="star s1" />
+        <i className="star s2" />
+        <i className="star s3" />
+        <i className="star s4" />
+        <i className="star s5" />
+        <i className="land" />
+        <i className="sea" />
+        {light >= 1 && <Fireworks />}
+      </div>
+    )
+  return (
+    <div className="g5-village" aria-hidden="true">
+      {[NOCHE, FIESTA].map((n) => (
+        <picture key={n} style={n === FIESTA ? { opacity: light } : undefined}>
+          <source media="(min-width: 700px)" srcSet={`/${wide(n)}.webp`} />
+          <img src={`/${n}.webp`} alt="" />
+        </picture>
+      ))}
+      {light >= 1 && <Fireworks />}
+    </div>
+  )
+}
+
+// Flat bursts of rays over the village, one after another
+const BURSTS = [
+  [18, 16, 0, 'coral'],
+  [80, 11, 0.7, 'gold'],
+  [50, 6, 1.4, 'cream'],
+  [12, 34, 2, 'gold'],
+  [88, 30, 2.6, 'coral'],
+] as const
+
+function Fireworks() {
+  return (
+    <div className="g5-fire">
+      {BURSTS.map(([x, y, wait, color], i) => (
+        <svg
+          key={i}
+          viewBox="-50 -50 100 100"
+          className={color}
+          style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${wait}s` }}
+        >
+          {Array.from({ length: 14 }, (_, k) => (
+            <path
+              key={k}
+              d={k % 2 ? 'M0 -14 0 -46' : 'M0 -12 0 -34'}
+              pathLength="1"
+              transform={`rotate(${(360 / 14) * k})`}
+              style={{ animationDelay: `${wait}s` }}
+            />
+          ))}
+        </svg>
+      ))}
+    </div>
+  )
+}
+
 function Board({
   w,
   daily: isDaily,
   start,
+  asked,
+  onLight,
   onAgain,
 }: {
   w: Word
   daily: boolean
   start: Array<string>
+  // The meaning was asked for before a reload
+  asked: boolean
+  onLight: (light: number) => void
   onAgain: () => void
 }) {
   const { bank, setPalabra, played, points, offer, record } = useStore()
@@ -157,6 +237,19 @@ function Board({
   const [fresh, setFresh] = useState(-1)
   const won = guesses.includes(answer)
   const over = won || guesses.length >= TRIES
+  const [hint, setHint] = useState(asked)
+  // The letters found in their place, each lighting a part of the village
+  const found = [...answer].filter((c, i) =>
+    guesses.some((g) => g[i] === c),
+  ).length
+  useEffect(() => {
+    // (once the row has turned)
+    const t = setTimeout(
+      () => onLight(won ? 1 : (found / LENGTH) * 0.85),
+      fresh < 0 ? 0 : LENGTH * 140,
+    )
+    return () => clearTimeout(t)
+  }, [found, won, fresh, onLight])
   // A round taken up again that was already over
   const [ended, setEnded] = useState(over)
 
@@ -180,7 +273,7 @@ function Board({
       LENGTH * 140 + 200,
     )
     if (!bank.cards[w.id]) offer([w.id])
-    else if (won) record(w.id, true, 0.3, 'decir')
+    else if (won) record(w.id, true, hint ? 0.15 : 0.3, 'decir')
     if (isDaily) {
       setPalabra(day, won ? guesses.length : 0)
       played('palabra')
@@ -193,6 +286,7 @@ function Board({
     w,
     isDaily,
     day,
+    hint,
     guesses.length,
     bank.cards,
     offer,
@@ -226,13 +320,19 @@ function Board({
       setGuesses(next)
       setFresh(next.length - 1)
       setTyped('')
-      if (isDaily) save({ day, id: w.id, guesses: next })
+      if (isDaily) save({ day, id: w.id, guesses: next, hint })
       if (cur.typed !== answer) blip('tap')
       return
     }
     if (cur.typed.length < LENGTH) type(cur.typed + k)
   }
   useLetterKeys(onKey, !over)
+
+  const askMeaning = () => {
+    setHint(true)
+    blip('tap')
+    if (isDaily) save({ day, id: w.id, guesses, hint: true })
+  }
 
   const keys = keyMarks(guesses, answer)
   const seen = guesses.flatMap((g) => {
@@ -311,19 +411,32 @@ function Board({
         </div>
       ) : (
         <>
-          <div className="g5-legend">
-            <span>
-              <i style={{ background: 'var(--green)' }} />
-              riktig plass
-            </span>
-            <span>
-              <i style={{ background: 'var(--gold)' }} />i ordet
-            </span>
-            <span>
-              <i style={{ background: 'var(--slate)' }} />
-              ikke med
-            </span>
-          </div>
+          {guesses.length < 2 && (
+            <div className="g5-legend">
+              <span>
+                <i style={{ background: 'var(--green)' }} />
+                riktig plass
+              </span>
+              <span>
+                <i style={{ background: 'var(--gold)' }} />i ordet
+              </span>
+              <span>
+                <i style={{ background: 'var(--slate)' }} />
+                ikke med
+              </span>
+            </div>
+          )}
+          {hint ? (
+            <p className="g5-hint">
+              Ordet betyr <b>{meaning(w)}</b>
+            </p>
+          ) : (
+            guesses.length >= HINT_AFTER && (
+              <button type="button" className="g5-ask" onClick={askMeaning}>
+                <Lightbulb /> Hva betyr ordet?
+              </button>
+            )
+          )}
           {seen.length > 0 && (
             <div className="g5-seen">
               {seen.map((x) => (
@@ -337,7 +450,8 @@ function Board({
         </>
       )}
 
-      <div className="g5-keys" aria-label="Tastatur">
+      {/* (gone once the word is found, so that the village is seen) */}
+      <div className="g5-keys" aria-label="Tastatur" hidden={over && ended}>
         {KEY_ROWS.map((row, i) => (
           <div key={i}>
             {i === 2 && (

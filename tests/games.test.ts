@@ -1,8 +1,18 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { WORD, WORDS } from '../src/app/data/words'
 import { ANSWERS, daily, marks } from '../src/app/lib/wordle'
-import { build, squares } from '../src/app/lib/crossword'
-import { isRight, ring } from '../src/app/lib/rosco'
+import { POSTALES } from '../src/app/data/postales'
+import { build, covers, squares } from '../src/app/lib/crossword'
+import {
+  ALPHABET,
+  SAID,
+  asks,
+  helpFor,
+  isRight,
+  ring,
+  weightFor,
+} from '../src/app/lib/rosco'
 import { emptyBank, known, newCard } from '../src/app/lib/bank'
 import {
   alsoRight,
@@ -150,6 +160,20 @@ describe('the mini crossword', () => {
       )
   })
 
+  it('has a word near it to uncover each black square, and a picture there', () => {
+    const p = build(WORDS.filter((w) => w.pos === 'n').slice(0, 90), {
+      random: seeded(5),
+      size: 9,
+      most: 13,
+    })!
+    expect(p.entries.length).toBeGreaterThan(8)
+    const m = covers(p)
+    expect(m.size).toBe(p.cells.flat().filter((x) => !x).length)
+    for (const i of m.values()) expect(p.entries[i]).toBeDefined()
+    for (const x of POSTALES)
+      expect(existsSync(`public/${x.img}.webp`), x.img).toBe(true)
+  })
+
   it('numbers its clues from the top left', () => {
     const p = build(WORDS.filter((w) => w.pos === 'n').slice(0, 60), {
       random: seeded(3),
@@ -173,6 +197,25 @@ describe('El rosco', () => {
       expect(
         c.starts ? c.answer.startsWith(c.letter) : c.answer.includes(c.letter),
       ).toBe(true)
+  })
+
+  it('gives a letter more each time a word is passed, never the last', () => {
+    const b = emptyBank()
+    b.cards['el árbol'] = newCard(now)
+    const [clue] = ring(b, now)
+    const help = [0, 1, 2, 9].map((n) => helpFor(clue, n))
+    expect(help).toEqual(['', 'AR', 'ARB', 'ARBO'])
+    expect(helpFor({ ...clue, starts: false }, 1)).toBe('A')
+    expect(weightFor(0)).toBe(1)
+    expect(weightFor(1)).toBeLessThan(1)
+    expect(weightFor(9)).toBeGreaterThan(0)
+  })
+
+  it('has Marisol ask for every letter by its name', () => {
+    expect(asks('B', true)).toBe('Con la be.')
+    expect(asks('Z', false)).toBe('Contiene la zeta.')
+    expect(new Set(SAID).size).toBe(SAID.length)
+    for (const l of ALPHABET) expect(asks(l, true)).not.toMatch(/undefined/)
   })
 
   it('takes an answer without its accents', () => {

@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Delete, Shuffle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Delete, Lightbulb, Shuffle } from 'lucide-react'
+import { IMPRENTA, wide } from '../data/fondos'
+import { PICTURES } from '../data/pictures'
 import {
   MOST,
   ROUNDS,
@@ -7,10 +9,12 @@ import {
   askOf,
   canAsk,
   glossOf,
+  lines,
   longest,
   lookup,
   metForms,
   nextLetter,
+  roomFor,
   target,
 } from '../lib/letras'
 import { shuffle } from '../lib/choices'
@@ -18,17 +22,19 @@ import { blip } from '../lib/sound'
 import { say } from '../lib/speech'
 import { useStore } from '../lib/store'
 import { TodayNext, useBack } from '../daily'
-import { Speak, useFont, useLetterKeys } from '../ui'
+import { useFont, useLetterKeys } from '../ui'
 import type { CSSProperties } from 'react'
 import type { Ask, Form } from '../lib/letras'
 import './letras.css'
 
 // Letras, after the round of letters in «Cifras y letras» on Spanish TV:
 // nine letters drawn one at a time as the player asks for a vowel or a
-// consonant, and the longest word she can set from them, each letter used
-// once. No clock. Three rounds; the score is the letters of her words. In a
-// letterpress print shop: wooden type in a composing stick, printed in
-// black and red on cream paper.
+// consonant, and the words she can set from them, each letter used once, up
+// to five on a round's sheet, so that long ones are worth looking for. No
+// clock. Who is stuck gets the meaning of a word there is to find. Three
+// rounds; the score is the letters of her words, and all of them make a
+// poster at the end. In a letterpress print shop: wooden type in a composing
+// stick, printed in black and red on cream paper.
 
 const FONTS =
   'https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Bitter:ital,wght@0,400;0,500;0,700;1,400;1,500&display=swap'
@@ -36,11 +42,14 @@ const FONTS =
 interface Round {
   target: Form
   blocks: Array<string>
-  // Her word, or none if she let it be
-  word: Form | null
+  // Her words, in the order she set them
+  words: Array<Form>
   // The longest words of hers in the letters
   best: Array<Form>
 }
+
+const lettersOf = (words: Array<Form>) =>
+  words.reduce((s, f) => s + f.key.length, 0)
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
 
@@ -59,7 +68,16 @@ export default function Letras() {
   const back = useBack('letras')
   const [game, setGame] = useState(0)
   return (
-    <div className="lt">
+    <div className={`lt ${PICTURES.has(IMPRENTA) ? 'painted' : ''}`}>
+      {PICTURES.has(IMPRENTA) && (
+        <picture className="lt-shop" aria-hidden="true">
+          <source
+            media="(min-width: 700px)"
+            srcSet={`/${wide(IMPRENTA)}.webp`}
+          />
+          <img src={`/${IMPRENTA}.webp`} alt="" />
+        </picture>
+      )}
       <Case />
       <div className="lt-col">
         <Game key={game} back={back} onAgain={() => setGame((g) => g + 1)} />
@@ -116,6 +134,15 @@ function Game({ back, onAgain }: { back: string; onAgain: () => void }) {
     liveWord.current = next
     setWord(next)
   }
+  // The round's words so far, and as of the last key
+  const [sheet, setSheet] = useState<Array<Form>>([])
+  const liveSheet = useRef<Array<Form>>([])
+  const putSheet = (next: Array<Form>) => {
+    liveSheet.current = next
+    setSheet(next)
+  }
+  // The word whose meaning she was given
+  const [tip, setTip] = useState<Form | null>(null)
   const [note, setNote] = useState('')
   const [shake, setShake] = useState(0)
   const [shown, setShown] = useState<Round | null>(null)
@@ -126,10 +153,9 @@ function Game({ back, onAgain }: { back: string; onAgain: () => void }) {
 
   const drawing = blocks.length < SIZE
   // (a word made counts as soon as it is printed)
-  const score = [...done, ...(shown ? [shown] : [])].reduce(
-    (s, r) => s + (r.word?.key.length ?? 0),
-    0,
-  )
+  const score =
+    done.reduce((s, r) => s + lettersOf(r.words), 0) + lettersOf(sheet)
+  const room = drawing ? 0 : roomFor(blocks, metForms(bank))
   const tally = (cs: Array<string>, a: Ask) =>
     cs.filter((c) => askOf(c) === a).length
 
@@ -170,18 +196,28 @@ function Game({ back, onAgain }: { back: string; onAgain: () => void }) {
     if (i !== undefined) toggle(i)
   }
 
-  const finish = (form: Form | null) => {
+  const finish = (words: Array<Form>) => {
     setShown({
       target: goal,
       blocks,
-      word: form,
+      words,
       best: longest(blocks, metForms(bank)),
     })
     setNote('')
-    if (form) {
-      blip('right')
-      void say(form.say)
-    }
+    setTip(null)
+    putWord([])
+  }
+
+  // The longest word of hers not yet found, for its meaning; asked for
+  // again, another
+  const help = () => {
+    const left = longest(blocks, metForms(bank), 30).filter(
+      (f) => !sheet.some((x) => x.w.id === f.w.id),
+    )
+    const at = left.findIndex((f) => f.key === tip?.key)
+    setTip(left.at((at + 1) % Math.max(1, left.length)) ?? null)
+    setNote('')
+    blip('tap')
   }
 
   const check = () => {
@@ -195,11 +231,25 @@ function Game({ back, onAgain }: { back: string; onAgain: () => void }) {
       setShake((n) => n + 1)
       return
     }
+    const had = liveSheet.current
+    if (had.some((f) => f.w.id === form.w.id)) {
+      setNote(`«${form.w.bare}» står alt på arket.`)
+      setShake((n) => n + 1)
+      return
+    }
     // Her word, set from letters she was given: saying it, as when picking
     // the Spanish from a few, since the letters were there to choose from
     if (bank.cards[form.w.id]) record(form.w.id, true, 0.6, 'decir')
     else offer([form.w.id])
-    finish(form)
+    const words = [...had, form]
+    putSheet(words)
+    putWord([])
+    setNote('')
+    if (tip?.w.id === form.w.id) setTip(null)
+    blip('right')
+    void say(form.say)
+    // A full sheet goes to print
+    if (words.length >= room) finish(words)
   }
 
   const next = () => {
@@ -208,6 +258,7 @@ function Game({ back, onAgain }: { back: string; onAgain: () => void }) {
     setDone(all)
     setShown(null)
     putWord([])
+    putSheet([])
     setOrder(range(SIZE))
     setNote('')
     live.current = []
@@ -223,7 +274,7 @@ function Game({ back, onAgain }: { back: string; onAgain: () => void }) {
       )
       return
     }
-    const total = all.reduce((s, r) => s + (r.word?.key.length ?? 0), 0)
+    const total = all.reduce((s, r) => s + lettersOf(r.words), 0)
     setEnd({ score: total, before: bank.best.letras ?? 0 })
     setBest('letras', total)
     if (total) points(total)
@@ -281,13 +332,15 @@ function Game({ back, onAgain }: { back: string; onAgain: () => void }) {
             </h2>
             <p className="sub">
               Be om ni bokstaver, minst tre vokaler og fire konsonanter. Så
-              lager du det lengste ordet du kan av dem.
+              setter du de lengste ordene du kan av dem.
             </p>
             <p className="lt-hint">Tastene V og K virker også.</p>
           </div>
         ) : (
           <div className="lt-set">
-            <p className="kick">Ditt ord</p>
+            <p className="kick">
+              {room > 1 ? `Ord ${sheet.length + 1} av ${room}` : 'Ditt ord'}
+            </p>
             <div
               key={shake}
               className={`lt-line ${set.length ? '' : 'empty'} ${shake ? 'shake' : ''}`}
@@ -311,9 +364,16 @@ function Game({ back, onAgain }: { back: string; onAgain: () => void }) {
             </div>
             <p className={`lt-note ${note ? 'no' : ''}`}>
               {note ||
-                (set.length === 1
-                  ? 'Minst to bokstaver.'
-                  : 'Ordene i Hola teller, også i flertall.')}
+                (tip ? (
+                  <>
+                    Finn et ord på {tip.key.length} bokstaver:{' '}
+                    <b>{glossOf(tip)}</b>
+                  </>
+                ) : set.length === 1 ? (
+                  'Minst to bokstaver.'
+                ) : (
+                  'Ordene i Hola teller, også i flertall.'
+                ))}
             </p>
           </div>
         )}
@@ -328,7 +388,7 @@ function Game({ back, onAgain }: { back: string; onAgain: () => void }) {
             <button
               key={i}
               type="button"
-              className={`lt-block ${askOf(ch) === 'v' ? 'red' : ''} ${used ? 'used' : ''}`}
+              className={`lt-block ${/[MW]/.test(ch) ? 'broad' : ''} ${askOf(ch) === 'v' ? 'red' : ''} ${used ? 'used' : ''}`}
               aria-label={used ? `${ch}, satt` : ch}
               aria-pressed={used}
               disabled={drawing || !!shown}
@@ -358,79 +418,154 @@ function Game({ back, onAgain }: { back: string; onAgain: () => void }) {
           ))}
         </div>
       ) : (
-        <div className="lt-acts">
-          <button
-            type="button"
-            className="lt-btn"
-            disabled={word.length < 2}
-            onClick={check}
-          >
-            Sjekk ordet
-          </button>
-          <button
-            type="button"
-            className="lt-tool"
-            aria-label="Ta ut den siste"
-            disabled={!word.length}
-            onClick={() => putWord(liveWord.current.slice(0, -1))}
-          >
-            <Delete />
-          </button>
-          <button
-            type="button"
-            className="lt-tool"
-            aria-label="Bland bokstavene"
-            onClick={() => {
-              setOrder(shuffle(order))
-              blip('tap')
-            }}
-          >
-            <Shuffle />
-          </button>
-          <button
-            type="button"
-            className="lt-link"
-            onClick={() => finish(null)}
-          >
-            Vis de lengste ordene
-          </button>
-        </div>
+        <>
+          <div className="lt-acts">
+            <button
+              type="button"
+              className="lt-btn"
+              disabled={word.length < 2}
+              onClick={check}
+            >
+              Sett ordet
+            </button>
+            <button
+              type="button"
+              className="lt-tool"
+              aria-label="Ta ut den siste"
+              disabled={!word.length}
+              onClick={() => putWord(liveWord.current.slice(0, -1))}
+            >
+              <Delete />
+            </button>
+            <button
+              type="button"
+              className="lt-tool"
+              aria-label="Bland bokstavene"
+              onClick={() => {
+                setOrder(shuffle(order))
+                blip('tap')
+              }}
+            >
+              <Shuffle />
+            </button>
+            <button
+              type="button"
+              className="lt-tool"
+              aria-label="Et hint"
+              onClick={help}
+            >
+              <Lightbulb />
+            </button>
+          </div>
+          <Sheet words={sheet} room={room} />
+          <p className="lt-done">
+            <button
+              type="button"
+              className="lt-link"
+              onClick={() => finish(sheet)}
+            >
+              {sheet.length
+                ? 'Trykk arket som det er'
+                : 'Vis de lengste ordene'}
+            </button>
+          </p>
+        </>
       )}
     </>
   )
 }
 
-// Her word, printed, and what it means
+// The round's sheet as it fills: her words with their meanings, and the
+// lines still empty
+function Sheet({ words, room }: { words: Array<Form>; room: number }) {
+  return (
+    <ol className="lt-lines" aria-label="Ordene på arket">
+      {range(room).map((i) => {
+        const f = words.at(i)
+        return (
+          <li key={i} className={f ? 'on' : ''}>
+            {f && <Said f={f} />}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function Said({ f }: { f: Form }) {
+  return (
+    <button
+      type="button"
+      className="lt-say"
+      onClick={() => void say(f.say)}
+      aria-label={`Hør ${f.say}`}
+    >
+      <b lang="es">{f.es}</b>
+      <span>{glossOf(f)}</span>
+    </button>
+  )
+}
+
+// Her words as a poster of wooden type: each line as wide as the sheet, so
+// short words stand large, in ink, terracotta and blue, some cut out of a
+// block of colour
+const STYLES = ['ink', 'red', 'block-blue', 'ink', 'block-red', 'blue'] as const
+
+function Poster({ words, wide }: { words: Array<Form>; wide?: number }) {
+  let y = 0
+  const rows = lines(words, wide).map((line, i) => {
+    const text = line.map((f) => f.es.toUpperCase()).join(' ')
+    // (a letter of Alfa Slab One is about 0.74 of its size wide, and its
+    // capitals about 0.72 high)
+    const size = Math.min(34, 96 / (Math.max(3, text.length) * 0.74))
+    const style = STYLES[i % STYLES.length]
+    const high = size * 0.72 + (style.startsWith('block') ? 5 : 3)
+    const top = y
+    y += high + 1.5
+    return { text, size, style, top, high }
+  })
+  return (
+    <svg
+      className="lt-poster"
+      viewBox={`0 0 100 ${Math.max(10, y)}`}
+      role="img"
+      aria-label={words.map((f) => f.es).join(', ')}
+    >
+      {rows.map((l, i) => (
+        <g
+          key={i}
+          className={l.style}
+          style={{ animationDelay: `${i * 110}ms` }}
+        >
+          {l.style.startsWith('block') && (
+            <rect y={l.top} width="100" height={l.high} />
+          )}
+          <text
+            x="50"
+            y={l.top + l.high / 2 + l.size * 0.36}
+            textAnchor="middle"
+            fontSize={l.size}
+            textLength={l.text.length > 3 ? 94 : undefined}
+            lengthAdjust="spacingAndGlyphs"
+          >
+            {l.text}
+          </text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+// The round's sheet, printed
 function Printed({ r, round }: { r: Round; round: number }) {
-  const w = r.word
   return (
     <div className="lt-print">
       <p className="kick">
         Runde {round}
-        {w ? ` · ${w.key.length} bokstaver` : ''}
+        {r.words.length ? ` · ${lettersOf(r.words)} bokstaver` : ''}
       </p>
-      {w ? (
-        <>
-          <div
-            className="lt-word"
-            lang="es"
-            style={{ '--n': Math.max(w.key.length, 5) } as CSSProperties}
-          >
-            {[...w.key].map((ch, i) => (
-              <span
-                key={i}
-                className={askOf(ch) === 'v' ? 'red' : ''}
-                style={{ animationDelay: `${i * 60}ms` }}
-              >
-                {ch}
-              </span>
-            ))}
-          </div>
-          <p className="lt-gloss">
-            <b lang="es">{w.say}</b> · {glossOf(w)}
-            <Speak text={w.say} small label={`Hør ${w.say}`} />
-          </p>
-        </>
+      {r.words.length ? (
+        <Poster words={r.words} />
       ) : (
         <h2 className="lt-none">Ikke noe ord denne gangen</h2>
       )}
@@ -448,7 +583,7 @@ function Best({
   last: boolean
   onNext: () => void
 }) {
-  const mine = r.word?.key
+  const mine = r.words.map((f) => f.key)
   return (
     <section className="lt-proof">
       <h3>
@@ -458,17 +593,9 @@ function Best({
       <ul>
         {r.best.map((f) => (
           <li key={f.key}>
-            <button
-              type="button"
-              className="lt-say"
-              onClick={() => void say(f.say)}
-              aria-label={`Hør ${f.say}`}
-            >
-              <b lang="es">{f.es}</b>
-              <span>{glossOf(f)}</span>
-            </button>
+            <Said f={f} />
             <em>
-              {f.key === mine ? 'ditt ord · ' : ''}
+              {mine.includes(f.key) ? 'ditt ord · ' : ''}
               {f.key.length}
             </em>
           </li>
@@ -493,6 +620,7 @@ function End({
   onAgain: () => void
 }) {
   const best = Math.max(end.before, end.score)
+  const words = rounds.flatMap((r) => r.words)
   return (
     <section className="lt-sheet lt-end">
       <span className="lt-sun" aria-hidden="true" />
@@ -507,27 +635,19 @@ function End({
             ? 'Din beste hittil.'
             : `Din beste: ${best}.`}
       </p>
-      <ol>
-        {rounds.map((r, i) => (
-          <li key={i}>
-            <i>{i + 1}</i>
-            {r.word ? (
-              <button
-                type="button"
-                className="lt-say"
-                onClick={() => void say(r.word?.say ?? '')}
-                aria-label={`Hør ${r.word.say}`}
-              >
-                <b lang="es">{r.word.es}</b>
-                <span>{glossOf(r.word)}</span>
-              </button>
-            ) : (
-              <span className="none">ikke noe ord</span>
-            )}
-            <em>{r.word?.key.length ?? 0}</em>
-          </li>
-        ))}
-      </ol>
+      {words.length > 0 && (
+        <>
+          <Poster words={words} wide={13} />
+          <ul>
+            {words.map((f) => (
+              <li key={f.key}>
+                <Said f={f} />
+                <em>{f.key.length}</em>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <div className="lt-acts">
         <TodayNext page="letras" className="lt-btn" />
         <button type="button" className="lt-btn ghost" onClick={onAgain}>
